@@ -853,7 +853,8 @@
     });
   }
   function pushCardHTML() {
-    if (PUSH.on || load('syn_push_x')) return '';
+    var px = load('syn_push_x');
+    if (PUSH.on || (px && Date.now() - (px > 1 ? px : 0) < 7 * 864e5)) return ''; // το Χ την κρύβει για 7 μέρες
     var canPush = 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
     if (canPush && Notification.permission === 'granted' && !PUSH.ready) return ''; // περιμένουμε το OneSignal
     if (!canPush && !(isIOS && !isStandalone())) return '';
@@ -1023,7 +1024,7 @@
     }
     else if (act === 'theme') { var nt = isDark() ? 'light' : 'dark'; store('syn_theme', nt); setTheme(nt); }
     else if (act === 'push') pushEnable();
-    else if (act === 'pushx') { store('syn_push_x', 1); var pc = $('#pushcard'); if (pc) pc.remove(); }
+    else if (act === 'pushx') { store('syn_push_x', Date.now()); var pc = $('#pushcard'); if (pc) pc.remove(); }
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
   function shareThing(title, text, url) {
