@@ -378,3 +378,11 @@ html[data-theme=dark] .calitem .datebox span{color:var(--sky)}
 .pushcard .btn{background:#fff;color:var(--navy)}
 .pushcard .x{color:rgba(255,255,255,.7);padding:4px}
 html[data-theme=dark] .pushcard .btn{background:#fff;color:#1A2D5A}
+
+/* ---------- δύο φωτογραφίες ---------- */
+.ph.split>img{width:50%;object-position:50% 25%}
+.ph.split>img.l{left:0;right:auto}
+.ph.split>img.r{left:50%;right:auto;border-left:2px solid var(--bg)}
+.body .imgrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.body .imgrow.many{grid-template-columns:repeat(3,1fr)}
+.body .imgrow img{width:100%;height:100%;aspect-ratio:3/4;object-fit:cover;margin:0}
