@@ -7,6 +7,7 @@
     site: 'https://www.synergia.org.gr',
     api: 'https://script.google.com/macros/s/AKfycbyVbJzL0K4KPd4Kt_VZ7Pc7kpHFu049DPBbntJkvrkbkDUu1NtcQGKxDLPN49fRovS9iA/exec?api=1',
     ytChannel: 'UCgaaNPs2ithODwuE4OogWag',
+    onesignal: '0be06f8b-9d29-43c3-acc4-5ff7548d2b5c',
     perPage: 20,
     batch: 10
   };
@@ -433,7 +434,7 @@
     var chips = '<div class="chips" id="chips"><button class="chip' + (S.homeCat ? '' : ' on') + '" data-cat="0">Όλα</button>' +
       (S.posts.some(isPB) ? '<button class="chip' + (S.homeCat === 'pb' ? ' on' : '') + '" data-cat="pb">Policy Briefs</button>' : '') +
       S.cats.map(function (c) { return '<button class="chip' + (S.homeCat === c.id ? ' on' : '') + '" data-cat="' + c.id + '">' + esc(c.name) + '</button>'; }).join('') + '</div>';
-    el.innerHTML = headerHTML() + installCardHTML() + chips + '<div id="hlist"></div><div id="hmore"></div>';
+    el.innerHTML = headerHTML() + pushCardHTML() + installCardHTML() + chips + '<div id="hlist"></div><div id="hmore"></div>';
     homeShown = 0;
     renderHomeList(true);
   };
@@ -783,6 +784,7 @@
       '<div class="sync"><div class="synctop"><svg class="ic"><use href="#i-cal"/></svg><div><b>Συγχρόνισε το ημερολόγιό σου</b><span>Οι δράσεις της Synergia θα εμφανίζονται αυτόματα στο ημερολόγιο του κινητού σου — και κάθε νέα μπαίνει μόνη της.</span></div></div>' +
       '<div class="syncbtns"><a class="btn light" href="' + GCAL_SUB + '" target="_blank" rel="noopener">Google Calendar</a>' +
       '<a class="btn light" href="' + ICS_WEBCAL + '">iPhone / Apple</a></div>' +
+      (PUSH.on ? '' : '<button class="synccopy" data-act="push" style="text-decoration:none;margin-top:14px">🔔 Θέλω και ειδοποιήσεις στο κινητό</button>') +
       '<button class="synccopy" data-act="copyics">Outlook ή άλλο; Αντιγραφή link ημερολογίου</button></div>';
   };
   function calItemHTML(e) {
@@ -826,6 +828,61 @@
         '<div class="empty"><b>Δεν υπάρχουν ανοιχτές εγγραφές</b>Μόλις ανακοινωθεί η επόμενη εκδήλωση θα τη βρεις εδώ.<br><a class="btn" href="' + CFG.site + '" target="_blank" rel="noopener">synergia.org.gr</a></div>');
   };
 
+  /* ================= ειδοποιήσεις (OneSignal) ================= */
+  var PUSH = { ready: false, supported: false, on: false };
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  if (location.protocol === 'https:') {
+    OneSignalDeferred.push(function (OneSignal) {
+      var scope = location.pathname.replace(/[^/]*$/, '');
+      return OneSignal.init({
+        appId: CFG.onesignal,
+        serviceWorkerPath: scope.replace(/^\//, '') + 'sw.js',
+        serviceWorkerParam: { scope: scope },
+        notifyButton: { enable: false },
+        promptOptions: { slidedown: { prompts: [] } },
+        welcomeNotification: { title: 'Synergia', message: 'Τέλεια! Θα μαθαίνεις πρώτος για νέα άρθρα και εκδηλώσεις.' }
+      }).then(function () {
+        PUSH.ready = true;
+        PUSH.supported = OneSignal.Notifications.isPushSupported();
+        PUSH.on = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
+        OneSignal.User.PushSubscription.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn); pushUI(); });
+        pushUI();
+      }).catch(function () {});
+    });
+  }
+  function pushCardHTML() {
+    if (PUSH.on || load('syn_push_x')) return '';
+    if (!PUSH.supported && !(isIOS && !isStandalone())) return '';
+    return '<div class="pushcard" id="pushcard"><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span>' +
+      '<div class="bd"><b>Μάθε πρώτος τα νέα της Synergia</b>Ειδοποίηση για νέα άρθρα, επεισόδια και εκδηλώσεις.</div>' +
+      '<button class="btn small" data-act="push">Ενεργοποίηση</button><button class="x" data-act="pushx" aria-label="Κλείσιμο"><svg class="ic" style="width:16px;height:16px"><use href="#i-close"/></svg></button></div>';
+  }
+  function pushUI() {
+    var c = $('#pushcard');
+    if (c && PUSH.on) c.remove();
+    if (!c && S.route && S.route.name === 'home' && !PUSH.on) {
+      var ch = $('#chips'), html = pushCardHTML();
+      if (ch && html) ch.insertAdjacentHTML('beforebegin', html);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act=push]'), function (b) { if (PUSH.on) b.textContent = 'Ενεργές ✓'; });
+  }
+  function pushEnable() {
+    if (isIOS && !isStandalone()) { iosSheet(true); return; }
+    if (!PUSH.ready) { toast('Μια στιγμή… ξαναδοκίμασε σε λίγο'); return; }
+    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+      toast('Οι ειδοποιήσεις είναι μπλοκαρισμένες — άνοιξέ τες από τις ρυθμίσεις του browser'); return;
+    }
+    OneSignalDeferred.push(function (OneSignal) {
+      return OneSignal.Notifications.requestPermission().then(function () {
+        return OneSignal.User.PushSubscription.optIn();
+      }).then(function () {
+        PUSH.on = OneSignal.User.PushSubscription.optedIn;
+        if (PUSH.on) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
+        pushUI();
+      }).catch(function () {});
+    });
+  }
+
   /* ================= install (PWA) ================= */
   var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -842,9 +899,10 @@
     }
   });
   window.addEventListener('appinstalled', function () { var c = $('#install'); if (c) c.remove(); toast('Εγκαταστάθηκε!'); });
-  function iosSheet() {
+  function iosSheet(forPush) {
     var bg = document.createElement('div'); bg.className = 'sheetbg';
-    bg.innerHTML = '<div class="sheet"><div class="grab"></div><h3>Πρόσθεσε τη Synergia στην αρχική οθόνη</h3><ol>' +
+    bg.innerHTML = '<div class="sheet"><div class="grab"></div><h3>Πρόσθεσε τη Synergia στην αρχική οθόνη</h3>' +
+      (forPush ? '<p style="font-size:14px;color:var(--muted);margin:-4px 0 6px;line-height:1.5">Στο iPhone οι ειδοποιήσεις λειτουργούν όταν η εφαρμογή είναι στην αρχική οθόνη. Κάν\' το μία φορά, άνοιξε τη Synergia από το εικονίδιο και πάτα ξανά «Ενεργοποίηση».</p>' : '') + '<ol>' +
       '<li>Πάτα το κουμπί <b>Κοινοποίηση</b> <svg class="ic" style="display:inline;vertical-align:-4px;width:18px;height:18px;color:var(--royal)"><use href="#i-down" transform="rotate(180 12 12)"/></svg> στο κάτω μέρος του Safari.</li>' +
       '<li>Κύλισε και διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>Προσθήκη</b>. Έτοιμο!</li></ol><button class="btn">Εντάξει</button></div>';
     bg.addEventListener('click', function (e) { if (e.target === bg || e.target.classList.contains('btn')) bg.remove(); });
@@ -947,6 +1005,8 @@
       else prompt('Link ημερολογίου:', ICS_HTTP);
     }
     else if (act === 'theme') { var nt = isDark() ? 'light' : 'dark'; store('syn_theme', nt); setTheme(nt); }
+    else if (act === 'push') pushEnable();
+    else if (act === 'pushx') { store('syn_push_x', 1); var pc = $('#pushcard'); if (pc) pc.remove(); }
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
   function shareThing(title, text, url) {
@@ -980,7 +1040,12 @@
   loadFeed();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    // Το OneSignal καταχωρεί το ίδιο sw.js· αν δεν φορτώσει (π.χ. ad-blocker), το καταχωρούμε εμείς
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        navigator.serviceWorker.getRegistration().then(function (r) { if (!r && !PUSH.ready) navigator.serviceWorker.register('sw.js').catch(function () {}); });
+      }, 8000);
+    });
   }
   window.__syn = S; // για έλεγχο
 })();

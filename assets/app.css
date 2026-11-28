@@ -368,3 +368,13 @@ html[data-theme=dark] .body img,html[data-theme=dark] .ph>img{background:var(--p
 html[data-theme=dark] .hero{box-shadow:0 14px 34px -14px rgba(0,0,0,.7)}
 html[data-theme=dark] .datebox span{color:#2A5CB8}
 html[data-theme=dark] .calitem .datebox span{color:var(--sky)}
+
+/* ---------- push card ---------- */
+.pushcard{margin:4px var(--pad) 12px;border-radius:18px;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--navy),#2A5CB8);color:#fff}
+.pushcard .bell{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none}
+.pushcard .bell .ic{color:#fff}
+.pushcard .bd{flex:1;min-width:0;font-size:12px;line-height:1.35;color:rgba(255,255,255,.8)}
+.pushcard .bd b{display:block;color:#fff;font-size:13.5px;margin-bottom:2px}
+.pushcard .btn{background:#fff;color:var(--navy)}
+.pushcard .x{color:rgba(255,255,255,.7);padding:4px}
+html[data-theme=dark] .pushcard .btn{background:#fff;color:#1A2D5A}

@@ -1,6 +1,7 @@
-/* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων */
-var V = 'syn-v10';
-var SHELL = ['./', 'index.html', 'assets/app.css?v=10', 'assets/app.js?v=10', 'assets/logo.png', 'manifest.webmanifest',
+/* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων + ειδοποιήσεις (OneSignal) */
+try { importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js'); } catch (e) { /* χωρίς internet στην εγκατάσταση */ }
+var V = 'syn-v11';
+var SHELL = ['./', 'index.html', 'assets/app.css?v=11', 'assets/app.js?v=11', 'assets/logo.png', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json'];
 var DATA = 'syn-data', IMG = 'syn-img', FONT = 'syn-font';
 
@@ -43,6 +44,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+  if (/onesignal\.com$/.test(url.hostname)) return;
   if (url.origin === location.origin) {
     if (req.mode === 'navigate') {
       e.respondWith(fetch(req).catch(function () { return caches.match('index.html'); }));
