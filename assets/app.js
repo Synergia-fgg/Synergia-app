@@ -86,7 +86,10 @@
     badge();
     return isSaved(p.id);
   }
-  function badge() { var b = document.getElementById('savedBadge'); if (b) b.hidden = !saved.length; }
+  function badge() {
+    var b = document.querySelector('.hbadge');
+    if (b) { if (saved.length) b.textContent = saved.length; else b.remove(); }
+  }
 
   /* ================= categories / auto-classification ================= */
   var RULES = [
@@ -327,7 +330,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) { if (!j || !j.ok) throw new Error('bad'); S.feed = j; store('syn_feed', j); })
       .catch(function () { /* fallback */ })
-      .then(function () { S.feedTried = true; if (S.route && /^(home|podcast|events)$/.test(S.route.name)) rerenderSoft(); });
+      .then(function () { S.feedTried = true; if (S.route && /^(home|podcast|events|calendar)$/.test(S.route.name)) rerenderSoft(); });
     return feedPromise;
   }
   function upcomingEvents() {
@@ -367,7 +370,9 @@
   }
   function headerHTML() {
     return '<header class="apphead"><a class="brand" href="#/"><img src="assets/logo.png" alt=""><div><b>SYNERGIA</b><small>for good governance</small></div></a>' +
-      '<a class="iconbtn" href="#/search" aria-label="Αναζήτηση"><svg><use href="#i-search"/></svg></a></header>';
+      '<div style="display:flex;gap:8px"><a class="iconbtn" href="#/saved" aria-label="Αποθηκευμένα" style="position:relative"><svg><use href="#i-bm"/></svg>' +
+      (saved.length ? '<i class="hbadge">' + saved.length + '</i>' : '') + '</a>' +
+      '<a class="iconbtn" href="#/search" aria-label="Αναζήτηση"><svg><use href="#i-search"/></svg></a></div></header>';
   }
   function epThumb(id) { return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/mqdefault.jpg'; }
   function cleanEpTitle(t) { return String(t || '').replace(/\s*[|–-]\s*Synergia.*$/i, '').trim() || t; }
@@ -543,9 +548,6 @@
       '<article class="art">' + (p.cat ? '<a class="lbl" href="#/t/' + p.cat + '">' + esc(catName(p.cat)) + '</a>' : '') +
       '<h1>' + esc(p.title) + '</h1>' +
       '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</div></div>' +
-      (TTS.ok ? '<div class="listen" id="listen"><button class="pbtn" data-act="listen" aria-label="Άκουσε το άρθρο"><svg><use href="#i-play"/></svg></button>' +
-        '<div class="bd"><b>Άκουσε το άρθρο</b><small id="lsub">~' + Math.max(1, Math.round(p.mins * 1.35)) + ' λεπτά · ανάγνωση με φωνή</small></div>' +
-        '<div class="wave"><i></i><i></i><i></i><i></i><i></i></div><button class="stop" data-act="lstop" aria-label="Διακοπή" hidden><svg><use href="#i-stop"/></svg></button><span class="bar" id="lbar"></span></div>' : '') +
       '<div class="body" id="abody"></div>' +
       '<a class="source" href="' + esc(p.link) + '" target="_blank" rel="noopener"><svg class="ic" style="color:var(--royal)"><use href="#i-ext"/></svg><div><b>Δες το στο synergia.org.gr</b>Το άρθρο στην ιστοσελίδα της Synergia</div></a>' +
       (related.length ? '<div class="related"><div class="sect"><h3>Διάβασε επίσης</h3></div>' + related.map(function (x) { return rowHTML(x); }).join('') + '</div>' : '') +
@@ -666,6 +668,81 @@
     if (cur) window.scrollTo(0, 0);
   };
 
+
+  /* ================= Synergia Calendar ================= */
+  var ICS_HTTP = CFG.api.replace('?api=1', '?ics=1');
+  var ICS_WEBCAL = ICS_HTTP.replace(/^https:/, 'webcal:');
+  var GCAL_SUB = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(ICS_WEBCAL);
+  var MONTHS = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+  function calEvents() {
+    var c = S.feed && S.feed.calendar;
+    if (!c) c = ((S.feed && S.feed.events) || []).map(function (e) { return { id: 'f' + e.id, title: e.title, date: e.date, time: e.time, place: e.place, desc: e.desc, link: e.link, kind: 'form', open: true }; });
+    return c.filter(function (e) { return e.date; });
+  }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  S.calMonth = null; S.calDay = null;
+  function gcalTemplate(e) {
+    var d = e.date.replace(/-/g, ''), tm = String(e.time || '').match(/(\d{1,2})[:.](\d{2})/), dates;
+    if (tm) {
+      var h = ('0' + tm[1]).slice(-2), m = tm[2], eh = ('0' + Math.min(23, Number(tm[1]) + 2)).slice(-2);
+      dates = d + 'T' + h + m + '00/' + d + 'T' + eh + m + '00';
+    } else {
+      var n = new Date(e.date + 'T12:00:00'); n.setDate(n.getDate() + 1);
+      dates = d + '/' + ymd(n).replace(/-/g, '');
+    }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + dates +
+      '&ctz=Europe/Athens' + (e.place ? '&location=' + encodeURIComponent(e.place) : '') +
+      '&details=' + encodeURIComponent((e.desc ? e.desc + '\n\n' : '') + (e.link ? 'Εγγραφή: ' + e.link : 'Synergia'));
+  }
+  V.calendar = function (el) {
+    var evs = calEvents(), today = new Date(); today.setHours(0, 0, 0, 0);
+    var todayS = ymd(today);
+    if (!S.calMonth) {
+      var next = evs.filter(function (e) { return e.date >= todayS; })[0];
+      var base = next ? new Date(next.date + 'T12:00:00') : today;
+      S.calMonth = new Date(base.getFullYear(), base.getMonth(), 1);
+    }
+    var y = S.calMonth.getFullYear(), mo = S.calMonth.getMonth();
+    var byDay = {};
+    evs.forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
+    var first = new Date(y, mo, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+    var cells = '';
+    for (var i = 0; i < lead; i++) cells += '<span class="cd blank"></span>';
+    for (var d = 1; d <= days; d++) {
+      var ds = y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + d).slice(-2), has = byDay[ds];
+      cells += '<button class="cd' + (has ? ' ev' : '') + (ds === todayS ? ' today' : '') + (ds === S.calDay ? ' sel' : '') + (ds < todayS ? ' past' : '') +
+        '" data-act="calday" data-d="' + ds + '"><span>' + d + '</span>' + (has ? '<i></i>' : '') + '</button>';
+    }
+    var monthKey = y + '-' + ('0' + (mo + 1)).slice(-2);
+    var list = evs.filter(function (e) { return S.calDay ? e.date === S.calDay : e.date.slice(0, 7) === monthKey; });
+    var upcoming = evs.filter(function (e) { return e.date >= todayS; });
+    var waiting = !S.feed && !S.feedTried;
+    el.innerHTML = headerHTML() +
+      '<div class="bigtitle"><span class="lbl">Synergia Calendar</span><h1>Ημερολόγιο δράσεων</h1><p>Όλες οι εκδηλώσεις και οι δράσεις μας σε ένα σημείο.</p></div>' +
+      '<div class="calcard"><div class="calhead"><button class="iconbtn" data-act="calnav" data-n="-1" aria-label="Προηγούμενος μήνας"><svg><use href="#i-back"/></svg></button>' +
+      '<b>' + MONTHS[mo] + ' ' + y + '</b><button class="iconbtn" data-act="calnav" data-n="1" aria-label="Επόμενος μήνας"><svg style="transform:rotate(180deg)"><use href="#i-back"/></svg></button></div>' +
+      '<div class="calgrid wk"><span>Δε</span><span>Τρ</span><span>Τε</span><span>Πε</span><span>Πα</span><span>Σα</span><span>Κυ</span></div>' +
+      '<div class="calgrid">' + cells + '</div></div>' +
+      '<div class="sect"><h3>' + (S.calDay ? esc(new Intl.DateTimeFormat('el-GR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(S.calDay + 'T12:00:00'))) : 'Τον ' + MONTHS[mo].replace(/ος$/, 'ο').replace(/ης$/, 'η')) + '</h3>' +
+      (S.calDay ? '<button data-act="calall">Όλος ο μήνας</button>' : '') + '</div>' +
+      (waiting ? '<div style="padding:0 var(--pad)"><div class="skel" style="height:90px;border-radius:18px"></div></div>' :
+        list.length ? list.map(calItemHTML).join('') :
+        '<div class="calempty">' + (S.calDay ? 'Καμία δράση αυτή τη μέρα.' : 'Καμία δράση αυτόν τον μήνα.') +
+          (upcoming[0] && !S.calDay ? ' Επόμενη: <a href="#/calendar" data-act="calgo" data-d="' + upcoming[0].date + '">' + esc(upcoming[0].title) + '</a>' : '') + '</div>') +
+      '<div class="sync"><div class="synctop"><svg class="ic"><use href="#i-cal"/></svg><div><b>Συγχρόνισε το ημερολόγιό σου</b><span>Οι δράσεις της Synergia θα εμφανίζονται αυτόματα στο ημερολόγιο του κινητού σου — και κάθε νέα μπαίνει μόνη της.</span></div></div>' +
+      '<div class="syncbtns"><a class="btn light" href="' + GCAL_SUB + '" target="_blank" rel="noopener">Google Calendar</a>' +
+      '<a class="btn light" href="' + ICS_WEBCAL + '">iPhone / Apple</a></div>' +
+      '<button class="synccopy" data-act="copyics">Outlook ή άλλο; Αντιγραφή link ημερολογίου</button></div>';
+  };
+  function calItemHTML(e) {
+    var dd = new Date(e.date + 'T12:00:00');
+    return '<div class="calitem' + (e.kind === 'extra' ? ' alt' : '') + '"><div class="datebox"><b>' + dd.getDate() + '</b><span>' + esc(monthShort(e.date)) + '</span></div>' +
+      '<div class="bd"><span class="lbl">' + (e.kind === 'form' ? 'Εκδήλωση' : 'Δράση') + '</span><b>' + esc(e.title) + '</b>' +
+      '<small>' + esc([new Intl.DateTimeFormat('el-GR', { weekday: 'long' }).format(dd), e.time || 'Όλη μέρα', e.place].filter(Boolean).join(' · ')) + '</small>' +
+      '<div class="calacts">' + (e.link ? '<a class="btn small" href="' + esc(e.link) + '" target="_blank" rel="noopener">Εγγραφή</a>' : '') +
+      '<a class="btn small ghost" href="' + gcalTemplate(e) + '" target="_blank" rel="noopener">+ Στο ημερολόγιο</a></div></div></div>';
+  }
+
   V.saved = function (el) {
     var list = saved.map(function (x) {
       if (!S.byId[x.id] && x.snap) { try { addPosts([x.snap]); } catch (e) {} }
@@ -697,90 +774,6 @@
         }).join('') :
         '<div class="empty"><b>Δεν υπάρχουν ανοιχτές εγγραφές</b>Μόλις ανακοινωθεί η επόμενη εκδήλωση θα τη βρεις εδώ.<br><a class="btn" href="' + CFG.site + '" target="_blank" rel="noopener">synergia.org.gr</a></div>');
   };
-
-  /* ================= Άκουσε το άρθρο (φωνή) ================= */
-  var TTS = (function () {
-    var synth = window.speechSynthesis, ok = !!(synth && window.SpeechSynthesisUtterance);
-    var st = { on: false, paused: false, parts: [], i: 0, voice: null, keep: null };
-    function pickVoice() {
-      if (st.voice) return st.voice;
-      var vs = synth.getVoices().filter(function (v) { return /^el/i.test(v.lang); });
-      vs.sort(function (a, b) { return (/google|natural|premium|enhanced/i.test(b.name) ? 1 : 0) - (/google|natural|premium|enhanced/i.test(a.name) ? 1 : 0); });
-      st.voice = vs[0] || null; return st.voice;
-    }
-    if (ok && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { st.voice = null; pickVoice(); };
-    function collect() {
-      var ab = $('#abody'), parts = [], h1 = $('.art h1');
-      if (h1) parts.push({ t: h1.textContent.trim(), el: null });
-      if (!ab) return parts;
-      Array.prototype.forEach.call(ab.querySelectorAll('p,h2,h3,h4,h5,li,blockquote'), function (el) {
-        if (el.classList.contains('note') || el.closest('figcaption') || (el.tagName !== 'LI' && el.closest('li')) || (el.tagName === 'P' && el.closest('blockquote'))) return;
-        var tx = el.textContent.replace(/\s+/g, ' ').trim();
-        if (!tx) return;
-        // σπάσιμο σε προτάσεις (τα κινητά κόβουν τα μεγάλα κείμενα)
-        var chunks = tx.match(/[^.!;·…]+[.!;·…»”"]*\s*/g) || [tx], buf = '';
-        chunks.forEach(function (c) {
-          if ((buf + c).length > 220 && buf) { parts.push({ t: buf.trim(), el: el }); buf = ''; }
-          buf += c;
-        });
-        if (buf.trim()) parts.push({ t: buf.trim(), el: el });
-      });
-      return parts;
-    }
-    function ui() {
-      var box = $('#listen'); if (!box) return;
-      box.classList.toggle('playing', st.on && !st.paused);
-      box.querySelector('.pbtn use').setAttribute('href', st.on && !st.paused ? '#i-pause' : '#i-play');
-      box.querySelector('.stop').hidden = !st.on;
-      var sub = $('#lsub');
-      if (st.on) sub.textContent = st.paused ? 'Σε παύση' : 'Διαβάζει… ' + Math.round(st.i / Math.max(1, st.parts.length) * 100) + '%';
-      $('#lbar').style.width = (st.on ? st.i / Math.max(1, st.parts.length) * 100 : 0) + '%';
-      Array.prototype.forEach.call(document.querySelectorAll('.body .speaking'), function (x) { x.classList.remove('speaking'); });
-      var cur = st.on && st.parts[st.i] && st.parts[st.i].el;
-      if (cur) cur.classList.add('speaking');
-    }
-    function speakNext() {
-      if (!st.on) return;
-      if (st.i >= st.parts.length) { stop(); toast('Τέλος άρθρου'); return; }
-      var part = st.parts[st.i];
-      var u = new SpeechSynthesisUtterance(part.t);
-      u.lang = 'el-GR'; var v = pickVoice(); if (v) u.voice = v;
-      u.rate = 1; u.pitch = 1;
-      u.onend = function () { if (!st.on || st.paused) return; st.i++; speakNext(); };
-      u.onstart = function () { st.fails = 0; };
-      u.onerror = function (ev) {
-        if (ev.error === 'interrupted' || ev.error === 'canceled') return;
-        st.fails = (st.fails || 0) + 1;
-        if (st.fails >= 2) { stop(); toast('Η ανάγνωση με φωνή δεν είναι διαθέσιμη σε αυτή τη συσκευή'); return; }
-        st.i++; speakNext();
-      };
-      ui();
-      var el = part.el;
-      if (el) { var r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 100) window.scrollTo({ top: window.scrollY + r.top - innerHeight * 0.3, behavior: 'smooth' }); }
-      synth.speak(u);
-    }
-    function start() {
-      synth.cancel();
-      st.parts = collect(); st.i = 0; st.on = true; st.paused = false;
-      if (!pickVoice() && synth.getVoices().length) toast('Δεν βρέθηκε ελληνική φωνή στη συσκευή — δοκιμάζω την προεπιλεγμένη');
-      clearInterval(st.keep);
-      // Chrome: σταματά μετά από ~15" χωρίς αυτό
-      st.keep = setInterval(function () { if (st.on && !st.paused && synth.speaking) { synth.pause(); synth.resume(); } }, 12000);
-      speakNext();
-    }
-    function stop() {
-      st.on = false; st.paused = false; clearInterval(st.keep);
-      try { synth.cancel(); } catch (e) {}
-      ui();
-    }
-    function toggle() {
-      if (!st.on) return start();
-      if (st.paused) { st.paused = false; synth.cancel(); speakNext(); }   // ξανά από την τρέχουσα πρόταση (πιο αξιόπιστο από resume)
-      else { st.paused = true; synth.cancel(); ui(); }
-    }
-    return { ok: ok, toggle: toggle, stop: function () { if (ok && st.on) stop(); } };
-  })();
-  document.addEventListener('visibilitychange', function () { /* συνεχίζει στο background όπου το επιτρέπει το κινητό */ });
 
   /* ================= install (PWA) ================= */
   var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
@@ -817,14 +810,14 @@
       case 'search': return { name: 'search', arg: h.slice(1).join('/'), tab: null };
       case 'podcast': return { name: 'podcast', arg: h[1], tab: 'podcast' };
       case 'events': return { name: 'events', tab: 'events' };
-      case 'saved': return { name: 'saved', tab: 'saved' };
+      case 'saved': return { name: 'saved', tab: null };
+      case 'calendar': return { name: 'calendar', tab: 'calendar', arg: h[1] };
       default: return { name: 'home', tab: 'home' };
     }
   }
   var navDepth = 0;
   function render(keepScroll) {
     var prev = S.route, r = parse(), el = $('#view');
-    if (!keepScroll) TTS.stop();
     if (prev && !keepScroll) S.scroll[prevKey] = window.scrollY;
     S.route = r; prevKey = location.hash || '#/';
     document.body.classList.toggle('reading', r.name === 'article');
@@ -893,8 +886,15 @@
       var row = t.closest('.row'); toggleSaved(S.byId[Number(t.getAttribute('data-id'))]);
       row.style.transition = 'opacity .25s'; row.style.opacity = 0; setTimeout(function () { render(true); }, 250);
     }
-    else if (act === 'listen') TTS.toggle();
-    else if (act === 'lstop') TTS.stop();
+    else if (act === 'calnav') { S.calDay = null; S.calMonth = new Date(S.calMonth.getFullYear(), S.calMonth.getMonth() + Number(t.getAttribute('data-n')), 1); render(true); }
+    else if (act === 'calday') { var dd = t.getAttribute('data-d'); S.calDay = S.calDay === dd ? null : dd; render(true); }
+    else if (act === 'calall') { S.calDay = null; render(true); }
+    else if (act === 'calgo') { e.preventDefault(); var g = t.getAttribute('data-d'); S.calMonth = new Date(Number(g.slice(0, 4)), Number(g.slice(5, 7)) - 1, 1); S.calDay = g; render(true); }
+    else if (act === 'copyics') {
+      var ok = function () { toast('Το link αντιγράφηκε — πρόσθεσέ το ως «ημερολόγιο από URL»'); };
+      if (navigator.clipboard) navigator.clipboard.writeText(ICS_HTTP).then(ok, function () { prompt('Link ημερολογίου:', ICS_HTTP); });
+      else prompt('Link ημερολογίου:', ICS_HTTP);
+    }
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
   function shareThing(title, text, url) {
