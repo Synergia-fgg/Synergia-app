@@ -71,6 +71,19 @@
     route: null, scroll: {}, homeCat: 0, deferredInstall: null
   };
 
+  /* ================= θέμα (dark mode) ================= */
+  function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'dark' ? '#0C1424' : '#1A2D5A');
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act=theme] use'), function (u) { u.setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon'); });
+  }
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: dark)');
+    var onSys = function () { if (!load('syn_theme')) setTheme(mq.matches ? 'dark' : 'light'); };
+    if (mq.addEventListener) mq.addEventListener('change', onSys); else if (mq.addListener) mq.addListener(onSys);
+  }
+
   /* ================= saved ================= */
   var saved = load('syn_saved') || []; // [{id,t,at}]
   function isSaved(id) { return saved.some(function (x) { return x.id === id; }); }
@@ -387,7 +400,8 @@
   }
   function headerHTML() {
     return '<header class="apphead"><a class="brand" href="#/"><img src="assets/logo.png" alt=""><div><b>SYNERGIA</b><small>for good governance</small></div></a>' +
-      '<div style="display:flex;gap:8px"><a class="iconbtn" href="#/saved" aria-label="Αποθηκευμένα" style="position:relative"><svg><use href="#i-bm"/></svg>' +
+      '<div class="hacts"><button class="iconbtn" data-act="theme" aria-label="Σκοτεινή / φωτεινή εμφάνιση"><svg><use href="#' + (isDark() ? 'i-sun' : 'i-moon') + '"/></svg></button>' +
+      '<a class="iconbtn" href="#/saved" aria-label="Αποθηκευμένα" style="position:relative"><svg><use href="#i-bm"/></svg>' +
       (saved.length ? '<i class="hbadge">' + saved.length + '</i>' : '') + '</a>' +
       '<a class="iconbtn" href="#/search" aria-label="Αναζήτηση"><svg><use href="#i-search"/></svg></a></div></header>';
   }
@@ -932,6 +946,7 @@
       if (navigator.clipboard) navigator.clipboard.writeText(ICS_HTTP).then(ok, function () { prompt('Link ημερολογίου:', ICS_HTTP); });
       else prompt('Link ημερολογίου:', ICS_HTTP);
     }
+    else if (act === 'theme') { var nt = isDark() ? 'light' : 'dark'; store('syn_theme', nt); setTheme(nt); }
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
   function shareThing(title, text, url) {

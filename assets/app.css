@@ -1,4 +1,5 @@
 :root{
+  --bg:#fff;
   --navy:#1A2D5A;--deep:#0E1B45;--royal:#2A5CB8;--sky:#93D2F2;--ink:#1E293B;--text:#334155;--muted:#64748B;
   --line:#E3E8EF;--paper:#F0F5FA;--white:#fff;
   --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
@@ -14,7 +15,7 @@ a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block;max-width:100%}
 svg.ic,.nav svg,.iconbtn svg,.glass svg,.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#app{max-width:560px;margin:0 auto;background:#fff;min-height:100vh;position:relative;box-shadow:0 0 0 1px var(--line)}
+#app{max-width:560px;margin:0 auto;background:var(--bg);min-height:100vh;position:relative;box-shadow:0 0 0 1px var(--line)}
 .view{padding-bottom:calc(var(--navh) + var(--safe-b) + 24px);min-height:100vh}
 .view.noNav{padding-bottom:calc(110px + var(--safe-b))}
 .lbl{font:700 10.5px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--royal)}
@@ -317,3 +318,53 @@ body.reading .toast{bottom:calc(90px + var(--safe-b))}
 .pdfcard .pdfic:after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent #fff transparent transparent;opacity:.5}
 .pdfcard b{display:block;font:700 14.5px var(--sans);color:var(--navy)}
 .pdfcard small{display:block;font:400 12px/1.35 var(--sans);color:var(--muted);margin-top:3px;word-break:break-word}
+
+/* ---------- header actions ---------- */
+.hacts{display:flex;gap:6px;flex:none}
+.hacts .iconbtn{width:38px;height:38px}
+@media (max-width:360px){.brand small{display:none}}
+
+/* ---------- dark mode ---------- */
+html[data-theme=dark]{--bg:#0C1424;--paper:#16213A;--line:#24324D;--ink:#EAF0FA;--text:#C3CDDF;--muted:#8E9BB4;--royal:#7EA6EE;color-scheme:dark;background:#060B16}
+html[data-theme=dark] body{color:var(--text)}
+html[data-theme=dark] #app{box-shadow:0 0 0 1px #141E33}
+html[data-theme=dark] .apphead,html[data-theme=dark] .pagehead{background:rgba(12,20,36,.9)}
+html[data-theme=dark] .nav{background:rgba(12,20,36,.94);border-top-color:var(--line)}
+html[data-theme=dark] .nav a.on{color:#fff}
+html[data-theme=dark] .brand b{color:#fff}
+html[data-theme=dark] .iconbtn{background:var(--paper);color:#DCE6F7}
+html[data-theme=dark] .chip{background:transparent;color:var(--ink);border-color:var(--line)}
+html[data-theme=dark] .chip.on{background:#2A5CB8;border-color:#2A5CB8;color:#fff}
+html[data-theme=dark] .btn{background:#2A5CB8}
+html[data-theme=dark] .btn.light{background:#fff;color:#1A2D5A}
+html[data-theme=dark] .btn.ghost{background:var(--paper);color:var(--ink)}
+html[data-theme=dark] .art{background:var(--bg)}
+html[data-theme=dark] .body{color:var(--text)}
+html[data-theme=dark] .body>p.dc::first-letter{color:#9CC0F5}
+html[data-theme=dark] .body th{color:var(--ink)}
+html[data-theme=dark] .glass{background:rgba(22,33,58,.92);color:#EAF0FA;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+html[data-theme=dark] .glass.on,html[data-theme=dark] .art-top.solid .glass.on{background:#2A5CB8;color:#fff}
+html[data-theme=dark] .art-top.solid{background:rgba(12,20,36,.95);box-shadow:0 1px 0 var(--line)}
+html[data-theme=dark] .share{background:#16213A;box-shadow:0 14px 34px rgba(0,0,0,.5);border:1px solid var(--line)}
+html[data-theme=dark] .promo{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+html[data-theme=dark] .evcard{background:var(--paper);border-color:var(--line);box-shadow:none}
+html[data-theme=dark] .calcard{background:var(--paper);border-color:var(--line);box-shadow:none}
+html[data-theme=dark] .cd.ev.past{background:var(--line);color:var(--ink)}
+html[data-theme=dark] .cd.past{color:#5D6A84}
+html[data-theme=dark] .calacts .btn.ghost{background:var(--bg)}
+html[data-theme=dark] .calitem .datebox{background:#22386A}
+html[data-theme=dark] .sync{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+html[data-theme=dark] .av{color:#fff}
+html[data-theme=dark] .pdfcard b{color:#9CC0F5}
+html[data-theme=dark] .pbtag{background:#2A5CB8}
+html[data-theme=dark] .ep.now .lbl{color:#9CC0F5}
+html[data-theme=dark] .sheet{background:var(--bg)}
+html[data-theme=dark] .sheet .grab{background:var(--line)}
+html[data-theme=dark] .toast{background:#EAF0FA;color:#0C1424}
+html[data-theme=dark] .skel{background:linear-gradient(90deg,#141E33 25%,#1C2842 50%,#141E33 75%);background-size:200% 100%}
+html[data-theme=dark] .install{border-color:#2E3D5C}
+html[data-theme=dark] mark{background:rgba(126,166,238,.35)}
+html[data-theme=dark] .body img,html[data-theme=dark] .ph>img{background:var(--paper)}
+html[data-theme=dark] .hero{box-shadow:0 14px 34px -14px rgba(0,0,0,.7)}
+html[data-theme=dark] .datebox span{color:#2A5CB8}
+html[data-theme=dark] .calitem .datebox span{color:var(--sky)}
