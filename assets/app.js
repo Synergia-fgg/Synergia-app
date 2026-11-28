@@ -855,7 +855,7 @@
   function pushCardHTML() {
     if (PUSH.on || load('syn_push_x')) return '';
     var canPush = 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
-    if (canPush && Notification.permission === 'granted' && PUSH.ready && PUSH.on) return '';
+    if (canPush && Notification.permission === 'granted' && !PUSH.ready) return ''; // περιμένουμε το OneSignal
     if (!canPush && !(isIOS && !isStandalone())) return '';
     return '<div class="pushcard" id="pushcard"><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span>' +
       '<div class="bd"><b>Μάθε πρώτος τα νέα της Synergia</b>Ειδοποίηση για νέα άρθρα, επεισόδια και εκδηλώσεις.</div>' +
@@ -886,7 +886,6 @@
         return;
       }
       var pc = $('#pushcard'); if (pc) pc.remove();
-      store('syn_push_x', 1);
       toast('Μια στιγμή…');
       var done = false;
       setTimeout(function () { if (!done) toast('Η σύνδεση αργεί — δοκίμασε ξανά σε λίγο'); }, 12000);
