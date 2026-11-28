@@ -872,19 +872,30 @@
   }
   function pushEnable() {
     if (isIOS && !isStandalone()) { iosSheet(true); return; }
-    if (!window.OneSignal && !window.OneSignalDeferred) { toast('Οι ειδοποιήσεις δεν είναι διαθέσιμες σε αυτόν τον browser'); return; }
-    if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-      toast('Οι ειδοποιήσεις είναι μπλοκαρισμένες — άνοιξέ τες από τις ρυθμίσεις του browser'); return;
+    if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) { toast('Ο browser σου δεν υποστηρίζει ειδοποιήσεις'); return; }
+    if (Notification.permission === 'denied') {
+      toast('Οι ειδοποιήσεις είναι μπλοκαρισμένες — άνοιξέ τες από τις ρυθμίσεις του κινητού για αυτή τη σελίδα'); return;
     }
-    OneSignalDeferred.push(function (OneSignal) {
-      return OneSignal.Notifications.requestPermission().then(function () {
-        return OneSignal.User.PushSubscription.optIn();
-      }).then(function () {
-        PUSH.on = OneSignal.User.PushSubscription.optedIn && Notification.permission === 'granted';
-        if (PUSH.on) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
-        else if (Notification.permission === 'denied') toast('Τις μπλόκαρες — άνοιξέ τες από τις ρυθμίσεις του browser');
-        pushUI();
-      }).catch(function (e) { console.warn(e); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
+    // Το αίτημα άδειας πρέπει να γίνει αμέσως μέσα στο πάτημα (αλλιώς το iPhone/Safari το αγνοεί)
+    var ask = Notification.permission === 'granted' ? Promise.resolve('granted') : new Promise(function (res) {
+      try { var r = Notification.requestPermission(res); if (r && r.then) r.then(res); } catch (e) { res('default'); }
+    });
+    ask.then(function (perm) {
+      if (perm !== 'granted') {
+        toast(perm === 'denied' ? 'Δεν δόθηκε άδεια — μπορείς να την αλλάξεις από τις ρυθμίσεις' : 'Δεν ενεργοποιήθηκαν οι ειδοποιήσεις');
+        return;
+      }
+      toast('Μια στιγμή…');
+      var done = false;
+      setTimeout(function () { if (!done) toast('Η σύνδεση αργεί — δοκίμασε ξανά σε λίγο'); }, 12000);
+      OneSignalDeferred.push(function (OneSignal) {
+        return OneSignal.User.PushSubscription.optIn().then(function () {
+          done = true;
+          PUSH.on = true;
+          toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
+          pushUI();
+        }).catch(function (e) { done = true; console.warn(e); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
+      });
     });
   }
 
