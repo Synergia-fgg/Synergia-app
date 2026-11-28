@@ -770,6 +770,53 @@
       '&ctz=Europe/Athens' + (e.place ? '&location=' + encodeURIComponent(e.place) : '') +
       '&details=' + encodeURIComponent((e.desc ? e.desc + '\n\n' : '') + (e.link ? 'Εγγραφή: ' + e.link : 'Synergia'));
   }
+  function icsText(evs) {
+    var esc2 = function (x) { return String(x || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); };
+    var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Synergia//App//EL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    evs.forEach(function (e) {
+      var d = e.date.replace(/-/g, ''), tm = String(e.time || '').match(/(\d{1,2})[:.](\d{2})/);
+      L.push('BEGIN:VEVENT', 'UID:' + e.id + '@synergia.org.gr', 'DTSTAMP:' + stamp);
+      if (tm) {
+        var h = ('0' + tm[1]).slice(-2), eh = ('0' + Math.min(23, Number(tm[1]) + 2)).slice(-2);
+        L.push('DTSTART;TZID=Europe/Athens:' + d + 'T' + h + tm[2] + '00', 'DTEND;TZID=Europe/Athens:' + d + 'T' + eh + tm[2] + '00');
+      } else {
+        var n = new Date(e.date + 'T12:00:00'); n.setDate(n.getDate() + 1);
+        L.push('DTSTART;VALUE=DATE:' + d, 'DTEND;VALUE=DATE:' + ymd(n).replace(/-/g, ''));
+      }
+      L.push('SUMMARY:' + esc2(e.title));
+      if (e.place) L.push('LOCATION:' + esc2(e.place));
+      if (e.link) L.push('DESCRIPTION:' + esc2('Εγγραφή: ' + e.link), 'URL:' + e.link);
+      L.push('END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    return L.join('\r\n');
+  }
+  function downloadICS(evs) {
+    if (!evs.length) { toast('Δεν υπάρχουν επερχόμενες δράσεις'); return; }
+    var blob = new Blob([icsText(evs)], { type: 'text/calendar;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'synergia.ics';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('Άνοιξε το αρχείο «synergia.ics» για να μπουν στο ημερολόγιό σου');
+  }
+  function androidSyncSheet() {
+    var bg = document.createElement('div'); bg.className = 'sheetbg';
+    var mail = 'mailto:?subject=' + encodeURIComponent('Ημερολόγιο Synergia') + '&body=' + encodeURIComponent('Άνοιξε αυτό το link από υπολογιστή για να προστεθεί το ημερολόγιο της Synergia στο Google Calendar σου:\n\n' + GCAL_SUB);
+    bg.innerHTML = '<div class="sheet"><div class="grab"></div><h3>Αυτόματος συγχρονισμός στο Android</h3>' +
+      '<p style="font-size:14px;color:var(--muted);line-height:1.55;margin-bottom:6px">Η εφαρμογή Google Calendar στο κινητό δεν επιτρέπει προσθήκη ημερολογίου από link. Γίνεται <b>μία φορά από υπολογιστή</b> και μετά οι δράσεις εμφανίζονται μόνες τους και στο κινητό.</p>' +
+      '<ol><li>Στείλε στον εαυτό σου το link (κουμπί από κάτω).</li><li>Άνοιξέ το σε υπολογιστή, συνδεδεμένος με τον ίδιο λογαριασμό Google.</li><li>Πάτα <b>Προσθήκη</b>. Έτοιμο!</li></ol>' +
+      '<a class="btn" href="' + mail + '" style="width:100%;margin-top:18px">✉️ Στείλε μου το link</a>' +
+      '<button class="btn ghost" data-act="copyics2" style="width:100%;margin-top:10px">Αντιγραφή link</button>' +
+      '<button class="btn ghost" data-act="icsall" style="width:100%;margin-top:10px">Ή πρόσθεσε τώρα τις επόμενες δράσεις (χωρίς συγχρονισμό)</button></div>';
+    bg.addEventListener('click', function (e) {
+      if (e.target === bg) bg.remove();
+      if (e.target.getAttribute && e.target.getAttribute('data-act') === 'copyics2') {
+        if (navigator.clipboard) navigator.clipboard.writeText(GCAL_SUB).then(function () { toast('Το link αντιγράφηκε'); });
+        else prompt('Link:', GCAL_SUB);
+      }
+    });
+    document.body.appendChild(bg);
+  }
   V.calendar = function (el) {
     var evs = calEvents(), today = new Date(); today.setHours(0, 0, 0, 0);
     var todayS = ymd(today);
@@ -806,8 +853,10 @@
         '<div class="calempty">' + (S.calDay ? 'Καμία δράση αυτή τη μέρα.' : 'Καμία δράση αυτόν τον μήνα.') +
           (upcoming[0] && !S.calDay ? ' Επόμενη: <a href="#/calendar" data-act="calgo" data-d="' + upcoming[0].date + '">' + esc(upcoming[0].title) + '</a>' : '') + '</div>') +
       '<div class="sync"><div class="synctop"><svg class="ic"><use href="#i-cal"/></svg><div><b>Συγχρόνισε το ημερολόγιό σου</b><span>Οι δράσεις της Synergia θα εμφανίζονται αυτόματα στο ημερολόγιο του κινητού σου — και κάθε νέα μπαίνει μόνη της.</span></div></div>' +
-      '<div class="syncbtns"><a class="btn light" href="' + GCAL_SUB + '" target="_blank" rel="noopener">Google Calendar</a>' +
-      '<a class="btn light" href="' + ICS_WEBCAL + '">iPhone / Apple</a></div>' +
+      (isAndroid ?
+        '<div class="syncbtns"><button class="btn light" data-act="syncandroid">Συγχρονισμός</button><button class="btn light" data-act="icsall">Προσθήκη όλων τώρα</button></div>' :
+        '<div class="syncbtns"><a class="btn light" href="' + GCAL_SUB + '" target="_blank" rel="noopener">Google Calendar</a>' +
+        '<a class="btn light" href="' + ICS_WEBCAL + '">iPhone / Apple</a></div>') +
       (PUSH.on ? '' : '<button class="synccopy" data-act="push" style="text-decoration:none;margin-top:14px">🔔 Θέλω και ειδοποιήσεις στο κινητό</button>') +
       '<button class="synccopy" data-act="copyics">Outlook ή άλλο; Αντιγραφή link ημερολογίου</button></div>';
   };
@@ -950,6 +999,7 @@
 
   /* ================= install (PWA) ================= */
   var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
+  var isAndroid = /android/i.test(navigator.userAgent);
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function installCardHTML() {
     if (isStandalone() || load('syn_install_x')) return '';
@@ -1064,6 +1114,8 @@
     else if (act === 'calday') { var dd = t.getAttribute('data-d'); S.calDay = S.calDay === dd ? null : dd; render(true); }
     else if (act === 'calall') { S.calDay = null; render(true); }
     else if (act === 'calgo') { e.preventDefault(); var g = t.getAttribute('data-d'); S.calMonth = new Date(Number(g.slice(0, 4)), Number(g.slice(5, 7)) - 1, 1); S.calDay = g; render(true); }
+    else if (act === 'icsall') downloadICS(calEvents().filter(function (x) { return x.date >= ymd(new Date()); }));
+    else if (act === 'syncandroid') androidSyncSheet();
     else if (act === 'copyics') {
       var ok = function () { toast('Το link αντιγράφηκε — πρόσθεσέ το ως «ημερολόγιο από URL»'); };
       if (navigator.clipboard) navigator.clipboard.writeText(ICS_HTTP).then(ok, function () { prompt('Link ημερολογίου:', ICS_HTTP); });
