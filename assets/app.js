@@ -909,20 +909,39 @@
 
 
   /* ================= Story (εικόνα 1080×1920 για Instagram / WhatsApp) ================= */
-  function loadImg(url, cors) {
+  function loadImg(url, cors, ms) {
     return new Promise(function (res) {
       if (!url) return res(null);
-      var im = new Image();
+      var im = new Image(), done = false;
+      var fin = function (v) { if (!done) { done = true; res(v); } };
       if (cors) im.crossOrigin = 'anonymous';
-      im.onload = function () { res(im); }; im.onerror = function () { res(null); };
+      im.onload = function () { fin(im.naturalWidth ? im : null); }; im.onerror = function () { fin(null); };
+      setTimeout(function () { fin(null); }, ms || 7000);
       im.src = url;
     });
   }
+  // Η φωτογραφία χρειάζεται CORS για να μπει στον καμβά· δοκιμάζουμε διαδοχικά διαδρομές
   function loadImgForCanvas(url) {
     if (!url) return Promise.resolve(null);
-    var proxied = 'https://images.weserv.nl/?url=' + encodeURIComponent(url.replace(/^https?:\/\//, '')) + '&w=1100&output=jpg&q=85';
-    return loadImg(url + (url.indexOf('?') < 0 ? '?' : '&') + 'cors=1', true)
-      .then(function (im) { return im || loadImg(proxied, true); });
+    var bare = url.replace(/^https?:\/\//, '');
+    var tries = [
+      ['direct', url + (url.indexOf('?') < 0 ? '?' : '&') + 'cors=1'],
+      ['wpcom', 'https://i0.wp.com/' + bare + (bare.indexOf('?') < 0 ? '?' : '&') + 'w=1200'],
+      ['wsrv', 'https://wsrv.nl/?url=' + encodeURIComponent(bare) + '&w=1200&output=jpg&q=85'],
+      ['statically', 'https://cdn.statically.io/img/' + bare],
+      ['corsproxy', 'https://corsproxy.io/?url=' + encodeURIComponent(url)]
+    ];
+    var i = 0;
+    return (function next() {
+      if (i >= tries.length) { plog('story img: all failed'); return Promise.resolve(null); }
+      var t = tries[i++];
+      return loadImg(t[1], true, 3500).then(function (im) {
+        if (!im) { plog('story img: ' + t[0] + ' failed'); return next(); }
+        try { var c = document.createElement('canvas'); c.width = c.height = 2; c.getContext('2d').drawImage(im, 0, 0, 2, 2); c.getContext('2d').getImageData(0, 0, 1, 1); }
+        catch (e) { plog('story img: ' + t[0] + ' tainted'); return next(); }
+        plog('story img: ' + t[0] + ' OK'); return im;
+      });
+    })();
   }
   function rr(ctx, x, y, w, h, r) {
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
@@ -1007,14 +1026,35 @@
       ctx.fillStyle = '#93D2F2'; rr(ctx, 80, cy - 50, chw, 66, 33); ctx.fill();
       ctx.fillStyle = '#0E1B45'; ctx.fillText(chip, 108, cy - 6); ls('0px');
       return new Promise(function (res, rej) {
-        try { c.toBlob(function (b) { b ? res({ blob: b, dataUrl: c.toDataURL('image/jpeg', .9) }) : rej(new Error('blob')); }, 'image/png'); } catch (e) { rej(e); }
+        try { c.toBlob(function (b) { b ? res({ blob: b, dataUrl: c.toDataURL('image/jpeg', .9), photo: !!im || !p.img }) : rej(new Error('blob')); }, 'image/png'); } catch (e) { rej(e); }
       });
     });
+  }
+  // Εναλλακτικά: το Story ως σελίδα σε πλήρη οθόνη (με την κανονική φωτογραφία) για screenshot
+  function storyFullscreen(p) {
+    var cats = postCats(p).map(catName).filter(Boolean).join(' · ');
+    if (isPB(p)) cats = 'Policy Brief' + (cats ? ' · ' + cats : '');
+    var fp = S.focal[p.id] || '50% 25%';
+    var photo = p.img ? (p.img.pair ?
+      '<div class="sf-ph split"><img src="' + esc(p.img.pair ? p.img.full : '') + '"><img src="' + esc(p.img.pair.full) + '"></div>' :
+      '<div class="sf-ph"><img src="' + esc(p.img.full) + '" style="object-position:' + esc(fp) + '"></div>') : '';
+    var bg = document.createElement('div'); bg.className = 'storyfs';
+    bg.innerHTML = photo + '<div class="sf-shade"></div><i class="sf-t1"></i><i class="sf-t2"></i>' +
+      '<div class="sf-brand"><img src="assets/logo.png" alt=""><div><b>SYNERGIA</b><small>for good governance</small></div></div>' +
+      '<div class="sf-txt"><span class="sf-chip">' + esc(cats || 'Άρθρο') + '</span><h2>' + esc(p.title) + '</h2>' +
+      '<div class="sf-meta">' + esc([p.author ? p.author.name : '', dLong(p.date)].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="sf-cta"><span>Διάβασε το άρθρο →</span> synergia.org.gr</div></div>' +
+      '<div class="sf-hint">Τράβηξε screenshot και μοιράσου το στο Story · πάτα για κλείσιμο</div>';
+    var hint = function () { var h = bg.querySelector('.sf-hint'); if (h) h.style.opacity = 0; };
+    setTimeout(hint, 2500);
+    bg.addEventListener('click', function () { bg.remove(); });
+    document.body.appendChild(bg);
   }
   function storyShare(p) {
     if (!p) return;
     toast('Φτιάχνω την εικόνα…');
     makeStory(p).then(function (out) {
+      if (!out.photo) { storyFullscreen(p); return; }
       var file = new File([out.blob], 'synergia-' + p.id + '.png', { type: 'image/png' });
       var canFiles = !!(navigator.canShare && navigator.canShare({ files: [file] }));
       var bg = document.createElement('div'); bg.className = 'sheetbg';
