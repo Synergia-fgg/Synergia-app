@@ -136,7 +136,9 @@
     if (AUTHOR_FIX[name]) return AUTHOR_FIX[name];
     if (art === 'των') return name;
     return name.split(/\s+/).map(function (w, i) {
+      if (w.indexOf('-') > 0) return w.split('-').map(function (x) { return toNominative(x, art); }).join('-');
       if (w === 'και') return w;
+      if (art !== 'της' && /έ$/.test(w)) return w + 'ς';                // Μενεξέ → Μενεξές
       if (art === 'της') return /(ας|ης)$/.test(w) ? w.slice(0, -1) : w; // Ευδοκίας → Ευδοκία, Ελένης → Ελένη· Μπακάλου μένει
       if (/(η|ή)$/.test(w)) return w + 'ς';                              // Φραγκιαδάκη → Φραγκιαδάκης, Παναγιώτη → Παναγιώτης
       if (/(α|ά)$/.test(w)) return w + 'ς';                              // Μπαλτά → Μπαλτάς, Λουκά → Λουκάς
@@ -157,7 +159,17 @@
         var name = m[1];
         while (/\s(Πρώτη|Η|Ο|Το|Οι|Τα|Στην|Στο|Στη|Με|Σε|Για|Από|Και|Δημοσιεύθηκε|Δημοσιεύτηκε)$/.test(name)) name = name.replace(/\s+\S+$/, '');
         name = name.replace(/\s+και$/, '').trim();
-        return { name: toNominative(name, art), raw: name };
+        while (name.split(' ').length > 2 && name.split(' ').pop().length <= 3) name = name.replace(/\s+\S+$/, ''); // «Υπ.» κλπ
+        var nom = toNominative(name, art);
+        // δεύτερος συγγραφέας: «… και του Ορέστη Ομράν»
+        var rest = t.slice(m.index + m[0].length);
+        var m2 = new RegExp('^\\s*\\.?\\s*και\\s+(του|της)\\s+(' + NAMEW + '(?:\\s+' + NAMEW + '){1,2})').exec(rest);
+        if (m2) {
+          var n2 = m2[2];
+          while (/\s(Πρώτη|Η|Ο|Το)$/.test(n2)) n2 = n2.replace(/\s+\S+$/, '');
+          return { name: nom + ' & ' + toNominative(n2, m2[1].toLowerCase()), raw: name };
+        }
+        return { name: nom, raw: name };
       }
     }
     return null;
@@ -503,7 +515,7 @@
       return;
     }
     var body = sanitize(p.html, p.img && p.img.full);
-    var initials = p.author ? p.author.name.split(/\s+/).filter(function (w) { return w !== 'και'; }).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() : 'S';
+    var initials = p.author ? p.author.name.split(/\s+/).filter(function (w) { return w !== 'και' && w !== '&'; }).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() : 'S';
     var related = S.posts.filter(function (x) { return x.id !== p.id && p.cat && postCats(x).indexOf(p.cat) >= 0; }).slice(0, 3);
     if (related.length < 3) related = related.concat(S.posts.filter(function (x) { return x.id !== p.id && related.indexOf(x) < 0; }).slice(0, 3 - related.length));
     el.innerHTML = '<div class="progress" id="prog"></div>' +
