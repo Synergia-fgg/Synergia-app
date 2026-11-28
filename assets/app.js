@@ -982,7 +982,7 @@
       var pc = $('#pushcard'); if (pc) pc.remove();
       toast('Μια στιγμή…');
       var done = false;
-      setTimeout(function () { if (!done) toast('Λίγο ακόμα…'); }, 8000);
+      
       plog('permission granted, optIn…');
       OneSignalDeferred.push(function (OneSignal) {
         plog('deferred running');
@@ -993,17 +993,15 @@
           (function waitToken() {
             var ps = OneSignal.User.PushSubscription;
             if (ps.token) {
-              done = true; PUSH.on = true;
-              plog('token OK id=' + ps.id);
-              toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔'); pushUI(); return;
+              PUSH.on = true; plog('token OK id=' + ps.id);
+              if (!done) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
+              done = true; pushUI(); return;
             }
-            if (Date.now() - t0 > 20000) {
-              done = true; plog('no token after 20s');
-              toast('Η εγγραφή καθυστερεί — άνοιξε ξανά την εφαρμογή σε λίγο'); pushUI(); return;
-            }
-            setTimeout(waitToken, 700);
+            if (!done && Date.now() - t0 > 6000) { done = true; toast('Ολοκληρώνεται… θα ενεργοποιηθούν σε λίγα δευτερόλεπτα 🔔'); }
+            if (Date.now() - t0 > 120000) { plog('no token after 120s'); return; } // συνεχίζει σιωπηλά στο παρασκήνιο
+            setTimeout(waitToken, 1000);
           })();
-        }).catch(function (e) { done = true; plog('optIn ERROR: ' + (e && (e.message || e))); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
+        }).catch(function (e) { done = true; plog('optIn ERROR: ' + (e && (e.message || e))); toast('Δεν ολοκληρώθηκε — πάτα ξανά «Ενεργοποίηση» σε λίγο'); });
       });
     });
   }
