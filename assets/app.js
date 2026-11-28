@@ -841,18 +841,22 @@
         notifyButton: { enable: false },
         promptOptions: { slidedown: { prompts: [] } },
         welcomeNotification: { title: 'Synergia', message: 'Τέλεια! Θα μαθαίνεις πρώτος για νέα άρθρα και εκδηλώσεις.' }
-      }).then(function () {
+      }).catch(function (e) { console.warn('OneSignal init', e); }).then(function () {
         PUSH.ready = true;
-        PUSH.supported = OneSignal.Notifications.isPushSupported();
-        PUSH.on = !!(OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn);
-        OneSignal.User.PushSubscription.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn); pushUI(); });
+        try {
+          PUSH.supported = OneSignal.Notifications.isPushSupported();
+          PUSH.on = !!(OneSignal.User.PushSubscription.optedIn && Notification.permission === 'granted');
+          OneSignal.User.PushSubscription.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn); pushUI(); });
+        } catch (e) { console.warn('OneSignal state', e); }
         pushUI();
-      }).catch(function () {});
+      });
     });
   }
   function pushCardHTML() {
     if (PUSH.on || load('syn_push_x')) return '';
-    if (!PUSH.supported && !(isIOS && !isStandalone())) return '';
+    var canPush = 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+    if (canPush && Notification.permission === 'granted' && PUSH.ready && PUSH.on) return '';
+    if (!canPush && !(isIOS && !isStandalone())) return '';
     return '<div class="pushcard" id="pushcard"><span class="bell"><svg class="ic"><use href="#i-bell"/></svg></span>' +
       '<div class="bd"><b>Μάθε πρώτος τα νέα της Synergia</b>Ειδοποίηση για νέα άρθρα, επεισόδια και εκδηλώσεις.</div>' +
       '<button class="btn small" data-act="push">Ενεργοποίηση</button><button class="x" data-act="pushx" aria-label="Κλείσιμο"><svg class="ic" style="width:16px;height:16px"><use href="#i-close"/></svg></button></div>';
@@ -868,7 +872,7 @@
   }
   function pushEnable() {
     if (isIOS && !isStandalone()) { iosSheet(true); return; }
-    if (!PUSH.ready) { toast('Μια στιγμή… ξαναδοκίμασε σε λίγο'); return; }
+    if (!window.OneSignal && !window.OneSignalDeferred) { toast('Οι ειδοποιήσεις δεν είναι διαθέσιμες σε αυτόν τον browser'); return; }
     if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
       toast('Οι ειδοποιήσεις είναι μπλοκαρισμένες — άνοιξέ τες από τις ρυθμίσεις του browser'); return;
     }
@@ -876,10 +880,11 @@
       return OneSignal.Notifications.requestPermission().then(function () {
         return OneSignal.User.PushSubscription.optIn();
       }).then(function () {
-        PUSH.on = OneSignal.User.PushSubscription.optedIn;
+        PUSH.on = OneSignal.User.PushSubscription.optedIn && Notification.permission === 'granted';
         if (PUSH.on) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
+        else if (Notification.permission === 'denied') toast('Τις μπλόκαρες — άνοιξέ τες από τις ρυθμίσεις του browser');
         pushUI();
-      }).catch(function () {});
+      }).catch(function (e) { console.warn(e); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
     });
   }
 
