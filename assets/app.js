@@ -171,6 +171,16 @@
       return w;
     }).join(' ');
   }
+  // «Πρώτη δημοσίευση στην έντυπη έκδοση … «Ελεύθερος Τύπος», στις 20/11/2026.» από το excerpt
+  function pubNote(ex) {
+    ex = String(ex || '').replace(/\s+/g, ' ').trim();
+    var m = /((?:Πρώτη|Αρχική) δημοσίευση|Δημοσιεύθηκε|Δημοσιεύτηκε|Αναδημοσίευση)[\s\S]*$/.exec(ex);
+    var n = m ? m[0] : '';
+    if (!n && ex && ex.length < 160 && !/^(Άρθρο|Αρθρο|Του|Της)\s/.test(ex)) n = ex; // π.χ. «Policy brief της ομάδας…»
+    n = n.replace(/\s*(…|\.\.\.)$/, '').trim();
+    if (n && !/[.!»]$/.test(n)) n += '.';
+    return n;
+  }
   function findByline(t) {
     for (var i = 0; i < BYLINE_RES.length; i++) {
       var m = BYLINE_RES[i].exec(t || '');
@@ -216,7 +226,8 @@
     var p = {
       id: raw.id, date: raw.date, link: raw.link, title: title, excerpt: excerpt, html: html,
       categories: raw.categories || [], img: img, text: text, mins: Math.max(1, Math.round(words / 200)),
-      author: findByline(excerpt + '\n' + text.slice(0, 600))
+      author: findByline(excerpt + '\n' + text.slice(0, 600)),
+      pubNote: pubNote(excerpt)
     };
     p.key = fold(p.title + ' ' + p.excerpt + ' ' + p.text);
     return p;
@@ -561,6 +572,10 @@
       if (el.tagName === 'P' && p.author && tx.length < 140 && tx.indexOf(p.author.raw) >= 0 && /^(Άρθρο|ΆΡΘΡΟ|Αρθρο|Κείμενο|Γράφει|Του|Της)/.test(tx)) el.remove();
       else if (/^(Πρώτη δημοσίευση|Δημοσιεύθηκε|Δημοσιεύτηκε|Αναδημοσίευση)/.test(tx) && tx.length < 260) el.className = 'note';
     });
+    if (p.pubNote && !ab.querySelector('.note')) {
+      var nt = document.createElement('p'); nt.className = 'note'; nt.textContent = p.pubNote;
+      ab.insertBefore(nt, ab.firstChild);
+    }
     var firstP = ab.querySelector('p:not(.note)');
     if (firstP && (ab.firstElementChild === firstP || (ab.firstElementChild.className === 'note' && ab.firstElementChild.nextElementSibling === firstP)) && firstP.textContent.trim().length > 160 && /^[A-Za-zΑ-Ωα-ωΆ-ώ]/.test(firstP.textContent.trim())) firstP.classList.add('dc');
     document.title = p.title + ' · Synergia';
