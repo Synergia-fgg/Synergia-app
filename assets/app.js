@@ -66,8 +66,18 @@
   function imgTag(url, cls, alt) {
     if (!url) return '';
     return '<img src="' + esc(url) + '" alt="' + esc(alt || '') + '" loading="lazy" decoding="async"' +
-      (cls ? ' class="' + cls + '"' : '') + ' onerror="this.classList.add(\'fail\')">';
+      (cls ? ' class="' + cls + '"' : '') + ' onload="__fit(this)" onerror="this.classList.add(\'fail\')">';
   }
+  // Πολύ φαρδιές φωτογραφίες (π.χ. 2:1): δεν κόβονται — μπαίνουν ολόκληρες με θολό φόντο από την ίδια εικόνα
+  window.__fit = function (im) {
+    var box = im.parentNode;
+    if (!box || !box.classList || !box.classList.contains('ph') || box.classList.contains('split') || !im.naturalWidth) return;
+    var r = im.naturalWidth / im.naturalHeight, br = box.clientWidth / Math.max(1, box.clientHeight);
+    if (r > br * 1.35 && box.clientWidth > 150) {
+      box.classList.add('fitwide');
+      if (!box.querySelector('img.blur')) { var b = im.cloneNode(); b.className = 'blur'; b.removeAttribute('onload'); b.alt = ''; box.insertBefore(b, im); }
+    }
+  };
 
   /* ================= state ================= */
   var S = {
@@ -254,7 +264,7 @@
     var p = {
       id: raw.id, date: raw.date, link: raw.link, title: title, excerpt: excerpt, html: html,
       categories: raw.categories || [], img: img, text: text, mins: Math.max(1, Math.round(words / 200)),
-      author: findByline(excerpt + '\n' + text.slice(0, 600)),
+      author: findByline(excerpt + '\n' + text.slice(0, 600)) || findByline(text.slice(-700)),
       pubNote: pubNote(excerpt)
     };
     p.key = fold(p.title + ' ' + p.excerpt + ' ' + p.text);
