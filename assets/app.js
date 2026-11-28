@@ -74,7 +74,7 @@
   /* ================= categories / auto-classification ================= */
   var RULES = [
     { re: /^ενεργ|κλιματ/, w: 1, k: ['ενεργει', 'κλιματ', ' απε ', 'υδρογον', 'φυσικο αεριο', 'ηλεκτρικ', 'εκπομπ', 'πρασιν', 'ανανεωσιμ', 'απανθρακ', 'βιωσιμ', 'ενεργειακ'] },
-    { re: /εξωτερ/, w: 1, k: ['εξωτερικ', 'ευρωπαικη ενωση', ' εε ', 'ευρωπ', 'νατο', 'τουρκ', 'κινα', 'ρωσι', 'ουκραν', 'διπλωματ', 'αμυν', 'ασφαλει', 'γεωπολιτ', 'καναδ', 'μεση ανατολ', 'ισραηλ', 'κυπρ', 'διεθν', 'ηπιας ισχυ'] },
+    { re: /εξωτερ/, w: 1, k: ['εξωτερικ', 'ευρωπαικη ενωση', ' εε ', 'ευρωπ', 'νατο', 'τουρκ', 'κινα', 'ρωσι', 'ουκραν', 'διπλωματ', 'αμυν', 'ασφαλει', 'γεωπολιτ', 'καναδ', 'μεση ανατολ', 'ισραηλ', 'κυπρ', 'διεθν', 'ηπιας ισχυ', ' ηπα', 'τραμπ', 'αμερικ'] },
     { re: /^ηπα$/, w: 1.2, k: [' ηπα', 'τραμπ', 'αμερικ', 'ουασινγκτ', 'λευκο οικο'] },
     { re: /θεσμ/, w: 1, k: ['θεσμ', 'συνταγμ', 'δικαιοσυν', 'αυτοδιοικ', 'δημοσια διοικ', 'κρατοσ δικαιου', 'βουλη', 'διαφαν', 'διαφθορ', 'μεταρρυθμ', 'διακυβερν', 'δημοσιο τομεα'] },
     { re: /δημογρ|οικογ/, w: 1.2, k: ['δημογραφ', 'γεννησ', 'οικογεν', 'γηρανσ', 'υπογεννητ', 'γονε', 'παιδι'] },
@@ -102,15 +102,23 @@
     });
     return bestScore >= 1.5 ? best : 0;
   }
+  function realCats(p) {
+    var out = [];
+    (p.categories || []).forEach(function (id) {
+      id = S.alias[id] || id;
+      if (id !== UNCAT && S.catById[id] && out.indexOf(id) < 0) out.push(id);
+    });
+    return out;
+  }
   function primaryCat(p) {
-    var real = (p.categories || []).filter(function (id) { return id !== UNCAT && S.catById[id]; });
+    var real = realCats(p);
     if (real.length) return { id: real[0], auto: false };
     var c = classify(p);
     return { id: c, auto: !!c };
   }
   function catName(id) { return S.catById[id] ? S.catById[id].name : ''; }
   function postCats(p) {
-    var real = (p.categories || []).filter(function (id) { return id !== UNCAT && S.catById[id]; });
+    var real = realCats(p);
     if (!real.length && p.cat) real = [p.cat];
     return real;
   }
@@ -122,6 +130,25 @@
     new RegExp('(?:Άρθρο|ΆΡΘΡΟ|Αρθρο|Κείμενο|Γράφει|Συνέντευξη|Ανάλυση|Σχόλιο)\\s+(?:του|της|των|ο|η)\\s+(' + NAMEW + '(?:\\s+(?:και\\s+)?' + NAMEW + '){1,4})'),
     new RegExp('^\\s*(?:Του|Της)\\s+(' + NAMEW + '(?:\\s+' + NAMEW + '){1,3})')
   ];
+  // Γενική → ονομαστική (π.χ. «του Γιώργου Φραγκιαδάκη» → «Γιώργος Φραγκιαδάκης»)
+  var AUTHOR_FIX = {};
+  function toNominative(name, art) {
+    if (AUTHOR_FIX[name]) return AUTHOR_FIX[name];
+    if (art === 'των') return name;
+    return name.split(/\s+/).map(function (w, i) {
+      if (w === 'και') return w;
+      if (art === 'της') return /(ας|ης)$/.test(w) ? w.slice(0, -1) : w; // Ευδοκίας → Ευδοκία, Ελένης → Ελένη· Μπακάλου μένει
+      if (/(η|ή)$/.test(w)) return w + 'ς';                              // Φραγκιαδάκη → Φραγκιαδάκης, Παναγιώτη → Παναγιώτης
+      if (/(α|ά)$/.test(w)) return w + 'ς';                              // Μπαλτά → Μπαλτάς, Λουκά → Λουκάς
+      if (/(έα|εα)$/.test(w)) return w + 'ς';
+      if (/ου$/.test(w)) {
+        if (i === 0) return w.replace(/ου$/, 'ος');                       // Γιώργου → Γιώργος, Νίκου → Νίκος
+        if (/(άκου|ακου|πουλου|πούλου|ούλου|ουλου)$/.test(w)) return w.replace(/ου$/, 'ος'); // Λαμπρινάκου → Λαμπρινάκος
+        return w;                                                         // Οικονόμου, Γεωργίου, Νικολάου μένουν ίδια
+      }
+      return w;
+    }).join(' ');
+  }
   function findByline(t) {
     for (var i = 0; i < BYLINE_RES.length; i++) {
       var m = BYLINE_RES[i].exec(t || '');
@@ -130,7 +157,7 @@
         var name = m[1];
         while (/\s(Πρώτη|Η|Ο|Το|Οι|Τα|Στην|Στο|Στη|Με|Σε|Για|Από|Και|Δημοσιεύθηκε|Δημοσιεύτηκε)$/.test(name)) name = name.replace(/\s+\S+$/, '');
         name = name.replace(/\s+και$/, '').trim();
-        return { name: name, by: art.charAt(0).toUpperCase() + art.slice(1) + ' ' + name };
+        return { name: toNominative(name, art), raw: name };
       }
     }
     return null;
@@ -235,15 +262,31 @@
       .then(function (res) { var c = (res.json || []).filter(function (x) { return x.id !== UNCAT; }); setCats(c); store('syn_cats', c); })
       .catch(function () { /* μένουν οι αποθηκευμένες */ });
   }
+  // Θεματικές που ενσωματώνονται σε άλλη (ΗΠΑ → Εξωτερική Πολιτική & Ασφάλεια)
+  var MERGE = [{ from: /^ηπα$/, to: /εξωτερ/ }];
+  S.alias = {};
   function setCats(list) {
-    S.cats = list.map(function (c) { return { id: c.id, name: decode(c.name), count: c.count }; })
+    var all = list.map(function (c) { return { id: c.id, name: decode(c.name), count: c.count }; });
+    S.alias = {};
+    MERGE.forEach(function (rule) {
+      var to = all.filter(function (c) { return rule.to.test(fold(c.name)); })[0];
+      if (!to) return;
+      all.forEach(function (c) { if (c !== to && rule.from.test(fold(c.name))) { S.alias[c.id] = to.id; to.count += c.count; } });
+    });
+    S.cats = all.filter(function (c) { return !S.alias[c.id]; })
       .sort(function (a, b) { return b.count - a.count; });
     S.catById = {}; S.cats.forEach(function (c) { S.catById[c.id] = c; });
     if (S.posts.length) classifyAll();
   }
   function loadOverrides() {
     return fetch('data/category-map.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
-      .then(function (j) { S.overrides = j || {}; }).catch(function () {});
+      .then(function (j) { S.overrides = j || {}; }).catch(function () {})
+      .then(function () { return fetch('data/authors.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); })
+      .then(function (j) {
+        if (!j) return;
+        for (var k in j) AUTHOR_FIX[k] = j[k];
+        S.posts.forEach(function (p) { if (p.author && j[p.author.raw]) p.author.name = j[p.author.raw]; });
+      }).catch(function () {});
   }
   function catCount(id) { return S.posts.filter(function (p) { return postCats(p).indexOf(id) >= 0; }).length; }
 
@@ -283,7 +326,7 @@
     return '<a class="hero" href="#/a/' + p.id + '">' + phHTML(p, 'full') + '<div class="shade"></div>' +
       '<span class="badge">Νέο</span>' +
       '<div class="txt">' + (p.cat ? '<span class="lbl">' + esc(catName(p.cat)) + '</span>' : '') +
-      '<h2>' + esc(p.title) + '</h2><div class="meta">' + (p.author ? esc(p.author.by) + ' · ' : '') + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά</div></div></a>';
+      '<h2>' + esc(p.title) + '</h2><div class="meta">' + (p.author ? esc(p.author.name) + ' · ' : '') + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά</div></div></a>';
   }
   function skeleton(n) {
     var s = '';
@@ -469,7 +512,7 @@
       '<div class="art-hero">' + (p.img ? phHTML(p, 'full') : '<div class="ph ' + variant(p.id) + '"></div>') + '<div class="grad"></div></div>' +
       '<article class="art">' + (p.cat ? '<a class="lbl" href="#/t/' + p.cat + '">' + esc(catName(p.cat)) + '</a>' : '') +
       '<h1>' + esc(p.title) + '</h1>' +
-      '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.by : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</div></div>' +
+      '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</div></div>' +
       '<div class="body" id="abody"></div>' +
       '<a class="source" href="' + esc(p.link) + '" target="_blank" rel="noopener"><svg class="ic" style="color:var(--royal)"><use href="#i-ext"/></svg><div><b>Δες το στο synergia.org.gr</b>Το άρθρο στην ιστοσελίδα της Synergia</div></a>' +
       (related.length ? '<div class="related"><div class="sect"><h3>Διάβασε επίσης</h3></div>' + related.map(function (x) { return rowHTML(x); }).join('') + '</div>' : '') +
@@ -480,7 +523,7 @@
     var ab = $('#abody'); ab.appendChild(body);
     Array.prototype.slice.call(ab.children, 0, 4).forEach(function (el) {
       var tx = el.textContent.trim();
-      if (el.tagName === 'P' && p.author && tx.length < 140 && tx.indexOf(p.author.name) >= 0 && /^(Άρθρο|ΆΡΘΡΟ|Αρθρο|Κείμενο|Γράφει|Του|Της)/.test(tx)) el.remove();
+      if (el.tagName === 'P' && p.author && tx.length < 140 && tx.indexOf(p.author.raw) >= 0 && /^(Άρθρο|ΆΡΘΡΟ|Αρθρο|Κείμενο|Γράφει|Του|Της)/.test(tx)) el.remove();
       else if (/^(Πρώτη δημοσίευση|Δημοσιεύθηκε|Δημοσιεύτηκε|Αναδημοσίευση)/.test(tx) && tx.length < 260) el.className = 'note';
     });
     var firstP = ab.querySelector('p:not(.note)');

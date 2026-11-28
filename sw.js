@@ -1,7 +1,7 @@
 /* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων */
-var V = 'syn-v2';
-var SHELL = ['./', 'index.html', 'assets/app.css?v=2', 'assets/app.js?v=2', 'assets/logo.png', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json'];
+var V = 'syn-v3';
+var SHELL = ['./', 'index.html', 'assets/app.css?v=3', 'assets/app.js?v=3', 'assets/logo.png', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json'];
 var DATA = 'syn-data', IMG = 'syn-img', FONT = 'syn-font';
 
 self.addEventListener('install', function (e) {
