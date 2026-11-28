@@ -124,9 +124,11 @@ svg.ic,.nav svg,.iconbtn svg,.glass svg,.btn svg{width:20px;height:20px;stroke:c
 .tile{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:1/1.02;color:#fff;display:flex;align-items:flex-end;padding:14px}
 .tile .ph{position:absolute;inset:0}
 .tile .bd{position:relative;z-index:2}
+.tile .ticon{position:absolute;left:14px;top:14px;z-index:2;width:34px;height:34px;padding:8px;box-sizing:content-box;border-radius:14px;background:rgba(255,255,255,.14);stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile.wide .ticon{left:auto;right:auto}
 .tile b{display:block;font:700 17px/1.18 var(--serif)}
 .tile small{display:block;margin-top:6px;font:600 11.5px var(--sans);color:rgba(255,255,255,.78)}
-.tile.wide{grid-column:1/-1;aspect-ratio:auto;min-height:120px}
+.tile.wide{grid-column:1/-1;aspect-ratio:auto;min-height:150px}
 .tile:active{transform:scale(.98)}
 
 /* ---------- search ---------- */
@@ -171,6 +173,7 @@ mark{background:rgba(147,210,242,.55);color:inherit;border-radius:3px}
 .body hr{border:0;border-top:1px solid var(--line)}
 .body .vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000}
 .body .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.body p.note{font:italic 400 13px/1.5 var(--sans);color:var(--muted);padding:10px 14px;background:var(--paper);border-radius:12px}
 .body>p.dc::first-letter{float:left;font:700 3.3em/.86 var(--serif);color:var(--navy);margin:6px 10px 0 0}
 .source{margin:28px 0 0;padding:16px;border-radius:16px;background:var(--paper);display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
 .source b{display:block;color:var(--ink);font-size:14px}
