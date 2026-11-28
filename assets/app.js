@@ -611,7 +611,8 @@
       '</article>' +
       '<div class="share"><a href="https://wa.me/?text=' + encodeURIComponent(p.title + ' ' + p.link) + '" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>WhatsApp</a>' +
       '<a href="viber://forward?text=' + encodeURIComponent(p.title + ' ' + p.link) + '"><svg class="ic"><use href="#i-viber"/></svg>Viber</a>' +
-      '<button data-act="share" data-id="' + p.id + '"><svg class="ic"><use href="#i-share"/></svg>Κοινοποίηση</button></div>';
+      '<button data-act="story" data-id="' + p.id + '"><svg class="ic"><use href="#i-story"/></svg>Story</button>' +
+      '<button data-act="share" data-id="' + p.id + '"><svg class="ic"><use href="#i-share"/></svg>Άλλο</button></div>';
     var ab = $('#abody'); ab.appendChild(body);
     Array.prototype.slice.call(ab.children, 0, 4).forEach(function (el) {
       var tx = el.textContent.trim();
@@ -906,6 +907,134 @@
         '<div class="empty"><b>Δεν υπάρχουν ανοιχτές εγγραφές</b>Μόλις ανακοινωθεί η επόμενη εκδήλωση θα τη βρεις εδώ.<br><a class="btn" href="' + CFG.site + '" target="_blank" rel="noopener">synergia.org.gr</a></div>');
   };
 
+
+  /* ================= Story (εικόνα 1080×1920 για Instagram / WhatsApp) ================= */
+  function loadImg(url, cors) {
+    return new Promise(function (res) {
+      if (!url) return res(null);
+      var im = new Image();
+      if (cors) im.crossOrigin = 'anonymous';
+      im.onload = function () { res(im); }; im.onerror = function () { res(null); };
+      im.src = url;
+    });
+  }
+  function loadImgForCanvas(url) {
+    if (!url) return Promise.resolve(null);
+    var proxied = 'https://images.weserv.nl/?url=' + encodeURIComponent(url.replace(/^https?:\/\//, '')) + '&w=1100&output=jpg&q=85';
+    return loadImg(url + (url.indexOf('?') < 0 ? '?' : '&') + 'cors=1', true)
+      .then(function (im) { return im || loadImg(proxied, true); });
+  }
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function drawCover(ctx, im, x, y, w, h, fx, fy) {
+    var r = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / r, sh = h / r;
+    var sx = (im.naturalWidth - sw) * fx, sy = (im.naturalHeight - sh) * fy;
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+  function wrapLines(ctx, text, maxW, maxLines) {
+    var words = String(text).split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, '') + '…'; }
+    return lines;
+  }
+  function makeStory(p) {
+    var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var ctx = c.getContext('2d');
+    var serif = '"Source Serif 4", Georgia, serif', sans = '-apple-system, "Helvetica Neue", Roboto, Arial, sans-serif';
+    var fp = (S.focal[p.id] || '50% 28%').split(' ').map(function (v) { return parseFloat(v) / 100; });
+    return Promise.all([
+      loadImg('assets/logo.png', false),
+      p.img ? loadImgForCanvas(p.img.full) : null,
+      p.img && p.img.pair ? loadImgForCanvas(p.img.pair.full) : null,
+      document.fonts && document.fonts.load ? document.fonts.load('700 72px "Source Serif 4"').catch(function () {}) : null
+    ]).then(function (r) {
+      var logo = r[0], im = r[1], im2 = r[2];
+      // φόντο
+      var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0E1B45'); g.addColorStop(.6, '#1A2D5A'); g.addColorStop(1, '#24427A');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(42,92,184,.75)'; ctx.beginPath(); ctx.moveTo(W - 520, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 520); ctx.fill();
+      ctx.fillStyle = '#93D2F2'; ctx.beginPath(); ctx.moveTo(W - 240, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 240); ctx.fill();
+      // κεφαλίδα
+      var y = 120;
+      if (logo) { ctx.save(); rr(ctx, 80, y, 96, 106, 14); ctx.clip(); drawCover(ctx, logo, 80, y, 96, 106, 1, 1); ctx.restore(); }
+      ctx.fillStyle = '#fff'; ctx.font = '800 44px ' + sans; ctx.textBaseline = 'alphabetic';
+      if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '7px';
+      ctx.fillText('SYNERGIA', 204, y + 52);
+      if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+      ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = 'italic 400 32px ' + serif; ctx.fillText('for good governance', 204, y + 96);
+      // φωτογραφία
+      var px = 80, py = 300, pw = W - 160, ph = 840;
+      ctx.save(); rr(ctx, px, py, pw, ph, 40); ctx.clip();
+      if (im && im2) { drawCover(ctx, im, px, py, pw / 2 - 3, ph, .5, .25); drawCover(ctx, im2, px + pw / 2 + 3, py, pw / 2 - 3, ph, .5, .25); }
+      else if (im) drawCover(ctx, im, px, py, pw, ph, fp[0], isNaN(fp[1]) ? .28 : fp[1]);
+      else {
+        var g2 = ctx.createLinearGradient(px, py, px + pw, py + ph); g2.addColorStop(0, '#20365F'); g2.addColorStop(1, '#3D6AA8');
+        ctx.fillStyle = g2; ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = 'rgba(147,210,242,.9)'; ctx.beginPath(); ctx.moveTo(px + pw - 300, py); ctx.lineTo(px + pw, py); ctx.lineTo(px + pw, py + 300); ctx.fill();
+      }
+      var sh = ctx.createLinearGradient(0, py + ph - 260, 0, py + ph); sh.addColorStop(0, 'rgba(14,27,69,0)'); sh.addColorStop(1, 'rgba(14,27,69,.55)');
+      ctx.fillStyle = sh; ctx.fillRect(px, py + ph - 260, pw, 260);
+      ctx.restore();
+      // ετικέτα θεματικής
+      y = py + ph + 110;
+      var cats = postCats(p).map(catName).filter(Boolean).join(' · ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      if (isPB(p)) cats = 'POLICY BRIEF' + (cats ? ' · ' + cats : '');
+      ctx.fillStyle = '#93D2F2'; ctx.font = '800 30px ' + sans;
+      if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '4px';
+      ctx.fillText(wrapLines(ctx, cats || 'ΑΡΘΡΟ', W - 160, 1)[0], 80, y);
+      if (ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+      // τίτλος
+      ctx.fillStyle = '#fff'; var fs = p.title.length > 90 ? 60 : p.title.length > 60 ? 68 : 76;
+      ctx.font = '700 ' + fs + 'px ' + serif;
+      var lines = wrapLines(ctx, p.title, W - 160, 4);
+      lines.forEach(function (l, i) { ctx.fillText(l, 80, y + 40 + fs * 1.18 * (i + 1)); });
+      y = y + 40 + fs * 1.18 * lines.length + 70;
+      // συγγραφέας
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '500 36px ' + sans;
+      ctx.fillText(wrapLines(ctx, [p.author ? p.author.name : '', dLong(p.date)].filter(Boolean).join(' · '), W - 160, 1)[0], 80, y);
+      // κάτω μέρος
+      var by = H - 190;
+      ctx.fillStyle = '#fff'; rr(ctx, 80, by, W - 160, 104, 52); ctx.fill();
+      ctx.fillStyle = '#1A2D5A'; ctx.font = '700 36px ' + sans; ctx.textAlign = 'center';
+      ctx.fillText('Διάβασε το άρθρο · synergia.org.gr', W / 2, by + 65);
+      ctx.textAlign = 'left';
+      return new Promise(function (res, rej) {
+        try { c.toBlob(function (b) { b ? res(b) : rej(new Error('blob')); }, 'image/png'); } catch (e) { rej(e); }
+      });
+    });
+  }
+  function storyShare(p) {
+    if (!p) return;
+    toast('Φτιάχνω την εικόνα…');
+    makeStory(p).then(function (blob) {
+      var file = new File([blob], 'synergia-' + p.id + '.png', { type: 'image/png' });
+      var url = URL.createObjectURL(blob);
+      var bg = document.createElement('div'); bg.className = 'sheetbg';
+      var canFiles = navigator.canShare && navigator.canShare({ files: [file] });
+      bg.innerHTML = '<div class="sheet storysheet"><div class="grab"></div><img src="' + url + '" alt="Story">' +
+        (canFiles ? '<button class="btn" data-x="share">Κοινοποίηση σε Story</button>' : '') +
+        '<a class="btn ' + (canFiles ? 'ghost' : '') + '" href="' + url + '" download="synergia-' + p.id + '.png">Αποθήκευση εικόνας</a>' +
+        '<p>Στο Instagram πρόσθεσε το αυτοκόλλητο «Link» με τη διεύθυνση του άρθρου.</p>' +
+        '<button class="btn ghost" data-x="copy">Αντιγραφή link άρθρου</button></div>';
+      bg.addEventListener('click', function (e) {
+        var x = e.target.getAttribute && e.target.getAttribute('data-x');
+        if (e.target === bg) { bg.remove(); URL.revokeObjectURL(url); }
+        else if (x === 'share') navigator.share({ files: [file], title: p.title, text: p.title + ' — Synergia' }).catch(function () {});
+        else if (x === 'copy') {
+          if (navigator.clipboard) navigator.clipboard.writeText(p.link).then(function () { toast('Το link αντιγράφηκε'); });
+          else prompt('Link:', p.link);
+        }
+      });
+      document.body.appendChild(bg);
+    }).catch(function (e) { console.warn(e); toast('Δεν μπόρεσα να φτιάξω την εικόνα — δοκίμασε ξανά'); });
+  }
+
   /* ================= ειδοποιήσεις (OneSignal) ================= */
   var PUSH = { ready: false, supported: false, on: false, log: [] };
   function plog(m) { PUSH.log.push(new Date().toTimeString().slice(0, 8) + ' ' + m); var d = document.getElementById('dbg'); if (d) dbgRender(); }
@@ -1101,6 +1230,7 @@
     }
     var act = t.getAttribute('data-act');
     if (act === 'retry') { S.error = false; S.done = false; loadAllPosts(); loadCats(); render(true); }
+    else if (act === 'story') storyShare(S.byId[Number(t.getAttribute('data-id'))]);
     else if (act === 'share') sharePost(S.byId[Number(t.getAttribute('data-id'))]);
     else if (act === 'shareev') {
       var ev = upcomingEvents()[Number(t.getAttribute('data-i'))];
