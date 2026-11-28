@@ -829,7 +829,24 @@
   };
 
   /* ================= ειδοποιήσεις (OneSignal) ================= */
-  var PUSH = { ready: false, supported: false, on: false };
+  var PUSH = { ready: false, supported: false, on: false, log: [] };
+  function plog(m) { PUSH.log.push(new Date().toTimeString().slice(0, 8) + ' ' + m); var d = document.getElementById('dbg'); if (d) dbgRender(); }
+  function dbgRender() {
+    var d = document.getElementById('dbg'); if (!d) return;
+    var sub = {};
+    try { sub = { id: OneSignal.User.PushSubscription.id, optedIn: OneSignal.User.PushSubscription.optedIn, token: !!OneSignal.User.PushSubscription.token }; } catch (e) { sub = { err: String(e) }; }
+    d.textContent = 'perm=' + (typeof Notification !== 'undefined' ? Notification.permission : 'n/a') + ' ready=' + PUSH.ready + ' on=' + PUSH.on +
+      ' standalone=' + isStandalone() + '\nsub=' + JSON.stringify(sub) + '\nUA=' + navigator.userAgent.slice(0, 90) + '\n' + PUSH.log.join('\n');
+  }
+  if (/[?&]debug/.test(location.search)) {
+    window.addEventListener('load', function () {
+      var d = document.createElement('pre'); d.id = 'dbg';
+      d.style.cssText = 'position:fixed;left:6px;right:6px;top:6px;z-index:99;background:#111;color:#0f0;font:11px/1.35 monospace;padding:8px;border-radius:8px;max-height:45vh;overflow:auto;white-space:pre-wrap;opacity:.92';
+      document.body.appendChild(d); dbgRender(); setInterval(dbgRender, 1500);
+    });
+    window.addEventListener('error', function (e) { plog('JS error: ' + e.message); });
+    window.addEventListener('unhandledrejection', function (e) { plog('Promise: ' + (e.reason && (e.reason.message || e.reason))); });
+  }
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   if (location.protocol === 'https:') {
     OneSignalDeferred.push(function (OneSignal) {
@@ -841,13 +858,14 @@
         notifyButton: { enable: false },
         promptOptions: { slidedown: { prompts: [] } },
         welcomeNotification: { title: 'Synergia', message: 'Τέλεια! Θα μαθαίνεις πρώτος για νέα άρθρα και εκδηλώσεις.' }
-      }).catch(function (e) { console.warn('OneSignal init', e); }).then(function () {
+      }).catch(function (e) { plog('init ERROR: ' + (e && (e.message || e))); }).then(function () {
+        plog('init done');
         PUSH.ready = true;
         try {
           PUSH.supported = OneSignal.Notifications.isPushSupported();
           PUSH.on = !!(OneSignal.User.PushSubscription.optedIn && Notification.permission === 'granted');
           OneSignal.User.PushSubscription.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn); pushUI(); });
-        } catch (e) { console.warn('OneSignal state', e); }
+        } catch (e) { plog('state ERROR: ' + e); }
         pushUI();
       });
     });
@@ -882,6 +900,7 @@
       try { var r = Notification.requestPermission(res); if (r && r.then) r.then(res); } catch (e) { res('default'); }
     });
     ask.then(function (perm) {
+      plog('permission: ' + perm);
       if (perm !== 'granted') {
         toast(perm === 'denied' ? 'Δεν δόθηκε άδεια — μπορείς να την αλλάξεις από τις ρυθμίσεις' : 'Δεν ενεργοποιήθηκαν οι ειδοποιήσεις');
         return;
@@ -890,13 +909,16 @@
       toast('Μια στιγμή…');
       var done = false;
       setTimeout(function () { if (!done) toast('Η σύνδεση αργεί — δοκίμασε ξανά σε λίγο'); }, 12000);
+      plog('permission granted, optIn…');
       OneSignalDeferred.push(function (OneSignal) {
+        plog('deferred running');
         return OneSignal.User.PushSubscription.optIn().then(function () {
+          plog('optIn resolved id=' + OneSignal.User.PushSubscription.id);
           done = true;
           PUSH.on = true;
           toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
           pushUI();
-        }).catch(function (e) { done = true; console.warn(e); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
+        }).catch(function (e) { done = true; plog('optIn ERROR: ' + (e && (e.message || e))); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
       });
     });
   }
