@@ -982,16 +982,27 @@
       var pc = $('#pushcard'); if (pc) pc.remove();
       toast('Μια στιγμή…');
       var done = false;
-      setTimeout(function () { if (!done) toast('Η σύνδεση αργεί — δοκίμασε ξανά σε λίγο'); }, 12000);
+      setTimeout(function () { if (!done) toast('Λίγο ακόμα…'); }, 8000);
       plog('permission granted, optIn…');
       OneSignalDeferred.push(function (OneSignal) {
         plog('deferred running');
         return OneSignal.User.PushSubscription.optIn().then(function () {
           plog('optIn resolved id=' + OneSignal.User.PushSubscription.id);
-          done = true;
-          PUSH.on = !!OneSignal.User.PushSubscription.token;
-          toast(PUSH.on ? 'Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔' : 'Η εγγραφή δεν ολοκληρώθηκε — δοκίμασε ξανά σε λίγο');
-          pushUI();
+          // ο κωδικός συσκευής (token) μπορεί να αργήσει μερικά δευτερόλεπτα
+          var t0 = Date.now();
+          (function waitToken() {
+            var ps = OneSignal.User.PushSubscription;
+            if (ps.token) {
+              done = true; PUSH.on = true;
+              plog('token OK id=' + ps.id);
+              toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔'); pushUI(); return;
+            }
+            if (Date.now() - t0 > 20000) {
+              done = true; plog('no token after 20s');
+              toast('Η εγγραφή καθυστερεί — άνοιξε ξανά την εφαρμογή σε λίγο'); pushUI(); return;
+            }
+            setTimeout(waitToken, 700);
+          })();
         }).catch(function (e) { done = true; plog('optIn ERROR: ' + (e && (e.message || e))); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
       });
     });
