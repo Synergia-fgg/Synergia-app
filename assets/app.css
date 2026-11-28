@@ -282,3 +282,4 @@ body.reading .toast{bottom:calc(90px + var(--safe-b))}
 @keyframes wv{50%{height:18px;background:var(--royal)}}
 .body .speaking{background:rgba(147,210,242,.28);border-radius:6px;box-shadow:0 0 0 6px rgba(147,210,242,.28)}
 .art-top.solid .glass.on{background:var(--navy);color:#fff}
+.listen .stop[hidden]{display:none}
