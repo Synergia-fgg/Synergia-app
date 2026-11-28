@@ -1,6 +1,6 @@
 /* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων */
-var V = 'syn-v4';
-var SHELL = ['./', 'index.html', 'assets/app.css?v=4', 'assets/app.js?v=4', 'assets/logo.png', 'manifest.webmanifest',
+var V = 'syn-v5';
+var SHELL = ['./', 'index.html', 'assets/app.css?v=5', 'assets/app.js?v=5', 'assets/logo.png', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json'];
 var DATA = 'syn-data', IMG = 'syn-img', FONT = 'syn-font';
 

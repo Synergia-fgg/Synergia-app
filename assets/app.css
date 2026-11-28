@@ -255,3 +255,30 @@ body.reading .toast{bottom:calc(90px + var(--safe-b))}
 
 @media (min-width:561px){body{padding:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- saved ---------- */
+.nav a span{white-space:nowrap}
+.nav a{font-size:10px}
+.navbadge{position:absolute;top:8px;left:calc(50% + 6px);min-width:8px;height:8px;border-radius:50%;background:var(--royal);border:2px solid #fff}
+.glass.on{background:var(--navy);color:#fff}
+.glass.on svg{stroke:#fff}
+.row .unsave{position:absolute;right:calc(var(--pad) - 6px);top:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--navy);z-index:2}
+.row .unsave svg{width:18px;height:18px}
+.row.has-x .bd{padding-right:26px}
+/* ---------- listen ---------- */
+.listen{margin:16px 0 0;display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:16px;padding:11px 14px;position:relative;overflow:hidden;width:100%;text-align:left}
+.listen .pbtn{width:40px;height:40px;border-radius:50%;background:var(--navy);display:grid;place-items:center;flex:none;color:#fff}
+.listen .pbtn svg{width:15px;height:15px;fill:#fff;stroke:none}
+.listen .bd{flex:1;min-width:0}
+.listen b{font:700 13.5px var(--sans);color:var(--ink);display:block}
+.listen small{font-size:12px;color:var(--muted)}
+.listen .stop{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--navy);flex:none}
+.listen .stop svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.listen .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--royal);width:0;transition:width .4s}
+.wave{display:flex;gap:2px;align-items:center;height:20px;flex:none}
+.wave i{display:block;width:3px;border-radius:2px;background:#9bb3d6;height:6px}
+.listen.playing .wave i{animation:wv 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s!important}.wave i:nth-child(3){animation-delay:.3s!important}.wave i:nth-child(4){animation-delay:.45s!important}.wave i:nth-child(5){animation-delay:.6s!important}
+@keyframes wv{50%{height:18px;background:var(--royal)}}
+.body .speaking{background:rgba(147,210,242,.28);border-radius:6px;box-shadow:0 0 0 6px rgba(147,210,242,.28)}
+.art-top.solid .glass.on{background:var(--navy);color:#fff}

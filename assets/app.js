@@ -71,6 +71,23 @@
     route: null, scroll: {}, homeCat: 0, deferredInstall: null
   };
 
+  /* ================= saved ================= */
+  var saved = load('syn_saved') || []; // [{id,t,at}]
+  function isSaved(id) { return saved.some(function (x) { return x.id === id; }); }
+  function toggleSaved(p) {
+    if (isSaved(p.id)) { saved = saved.filter(function (x) { return x.id !== p.id; }); store('syn_saved', saved); toast('Αφαιρέθηκε από τα αποθηκευμένα'); }
+    else {
+      saved.unshift({ id: p.id, at: Date.now(), snap: { id: p.id, date: p.date, link: p.link, title: { rendered: esc(p.title) }, excerpt: { rendered: '' }, content: { rendered: p.html }, categories: p.categories,
+        _embedded: p.img ? { 'wp:featuredmedia': [{ source_url: p.img.full, media_details: { sizes: { medium: { source_url: p.img.thumb } } } }] } : {} } });
+      var ok = false;
+      while (!ok && saved.length) { try { localStorage.setItem('syn_saved', JSON.stringify(saved)); ok = true; } catch (e) { saved.pop(); } }
+      toast('Αποθηκεύτηκε — θα το βρεις στα «Αποθηκευμένα»');
+    }
+    badge();
+    return isSaved(p.id);
+  }
+  function badge() { var b = document.getElementById('savedBadge'); if (b) b.hidden = !saved.length; }
+
   /* ================= categories / auto-classification ================= */
   var RULES = [
     { re: /^ενεργ|κλιματ/, w: 1, k: ['ενεργει', 'κλιματ', ' απε ', 'υδρογον', 'φυσικο αεριο', 'ηλεκτρικ', 'εκπομπ', 'πρασιν', 'ανανεωσιμ', 'απανθρακ', 'βιωσιμ', 'ενεργειακ'] },
@@ -520,11 +537,15 @@
     if (related.length < 3) related = related.concat(S.posts.filter(function (x) { return x.id !== p.id && related.indexOf(x) < 0; }).slice(0, 3 - related.length));
     el.innerHTML = '<div class="progress" id="prog"></div>' +
       '<div class="art-top"><a class="glass" href="#/" data-back aria-label="Πίσω"><svg><use href="#i-back"/></svg></a>' +
-      '<button class="glass" data-act="font" aria-label="Μέγεθος γραμμάτων"><svg><use href="#i-text"/></svg></button></div>' +
+      '<div style="display:flex;gap:8px"><button class="glass" data-act="font" aria-label="Μέγεθος γραμμάτων"><svg><use href="#i-text"/></svg></button>' +
+      '<button class="glass' + (isSaved(p.id) ? ' on' : '') + '" data-act="save" data-id="' + p.id + '" aria-label="Αποθήκευση"><svg><use href="#' + (isSaved(p.id) ? 'i-bmf' : 'i-bm') + '"/></svg></button></div></div>' +
       '<div class="art-hero">' + (p.img ? phHTML(p, 'full') : '<div class="ph ' + variant(p.id) + '"></div>') + '<div class="grad"></div></div>' +
       '<article class="art">' + (p.cat ? '<a class="lbl" href="#/t/' + p.cat + '">' + esc(catName(p.cat)) + '</a>' : '') +
       '<h1>' + esc(p.title) + '</h1>' +
       '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</div></div>' +
+      (TTS.ok ? '<div class="listen" id="listen"><button class="pbtn" data-act="listen" aria-label="Άκουσε το άρθρο"><svg><use href="#i-play"/></svg></button>' +
+        '<div class="bd"><b>Άκουσε το άρθρο</b><small id="lsub">~' + Math.max(1, Math.round(p.mins * 1.35)) + ' λεπτά · ανάγνωση με φωνή</small></div>' +
+        '<div class="wave"><i></i><i></i><i></i><i></i><i></i></div><button class="stop" data-act="lstop" aria-label="Διακοπή" hidden><svg><use href="#i-stop"/></svg></button><span class="bar" id="lbar"></span></div>' : '') +
       '<div class="body" id="abody"></div>' +
       '<a class="source" href="' + esc(p.link) + '" target="_blank" rel="noopener"><svg class="ic" style="color:var(--royal)"><use href="#i-ext"/></svg><div><b>Δες το στο synergia.org.gr</b>Το άρθρο στην ιστοσελίδα της Synergia</div></a>' +
       (related.length ? '<div class="related"><div class="sect"><h3>Διάβασε επίσης</h3></div>' + related.map(function (x) { return rowHTML(x); }).join('') + '</div>' : '') +
@@ -645,6 +666,19 @@
     if (cur) window.scrollTo(0, 0);
   };
 
+  V.saved = function (el) {
+    var list = saved.map(function (x) {
+      if (!S.byId[x.id] && x.snap) { try { addPosts([x.snap]); } catch (e) {} }
+      return S.byId[x.id];
+    }).filter(Boolean);
+    el.innerHTML = headerHTML() + '<div class="bigtitle"><span class="lbl">Η λίστα σου</span><h1>Αποθηκευμένα</h1><p>' +
+      (list.length ? list.length + (list.length === 1 ? ' άρθρο' : ' άρθρα') + ' για να τα διαβάσεις όποτε θες, και χωρίς internet.' : 'Κράτα άρθρα για αργότερα.') + '</p></div>' +
+      (list.length ? list.map(function (p) {
+        return rowHTML(p).replace('<a class="row"', '<a class="row has-x"').replace(/<\/a>$/, '<button class="unsave" data-act="unsave" data-id="' + p.id + '" aria-label="Αφαίρεση"><svg class="ic"><use href="#i-bmf"/></svg></button></a>');
+      }).join('') :
+        '<div class="empty"><b>Δεν έχεις αποθηκεύσει κάτι ακόμα</b>Πάτα το <svg class="ic" style="display:inline;vertical-align:-4px;width:18px;height:18px;color:var(--navy)"><use href="#i-bm"/></svg> πάνω δεξιά σε ένα άρθρο για να το κρατήσεις εδώ.<br><a class="btn" href="#/">Δες τα άρθρα</a></div>');
+  };
+
   V.events = function (el) {
     var evs = upcomingEvents();
     var waiting = !S.feed && !S.feedTried;
@@ -663,6 +697,90 @@
         }).join('') :
         '<div class="empty"><b>Δεν υπάρχουν ανοιχτές εγγραφές</b>Μόλις ανακοινωθεί η επόμενη εκδήλωση θα τη βρεις εδώ.<br><a class="btn" href="' + CFG.site + '" target="_blank" rel="noopener">synergia.org.gr</a></div>');
   };
+
+  /* ================= Άκουσε το άρθρο (φωνή) ================= */
+  var TTS = (function () {
+    var synth = window.speechSynthesis, ok = !!(synth && window.SpeechSynthesisUtterance);
+    var st = { on: false, paused: false, parts: [], i: 0, voice: null, keep: null };
+    function pickVoice() {
+      if (st.voice) return st.voice;
+      var vs = synth.getVoices().filter(function (v) { return /^el/i.test(v.lang); });
+      vs.sort(function (a, b) { return (/google|natural|premium|enhanced/i.test(b.name) ? 1 : 0) - (/google|natural|premium|enhanced/i.test(a.name) ? 1 : 0); });
+      st.voice = vs[0] || null; return st.voice;
+    }
+    if (ok && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () { st.voice = null; pickVoice(); };
+    function collect() {
+      var ab = $('#abody'), parts = [], h1 = $('.art h1');
+      if (h1) parts.push({ t: h1.textContent.trim(), el: null });
+      if (!ab) return parts;
+      Array.prototype.forEach.call(ab.querySelectorAll('p,h2,h3,h4,h5,li,blockquote'), function (el) {
+        if (el.classList.contains('note') || el.closest('figcaption') || (el.tagName !== 'LI' && el.closest('li')) || (el.tagName === 'P' && el.closest('blockquote'))) return;
+        var tx = el.textContent.replace(/\s+/g, ' ').trim();
+        if (!tx) return;
+        // σπάσιμο σε προτάσεις (τα κινητά κόβουν τα μεγάλα κείμενα)
+        var chunks = tx.match(/[^.!;·…]+[.!;·…»”"]*\s*/g) || [tx], buf = '';
+        chunks.forEach(function (c) {
+          if ((buf + c).length > 220 && buf) { parts.push({ t: buf.trim(), el: el }); buf = ''; }
+          buf += c;
+        });
+        if (buf.trim()) parts.push({ t: buf.trim(), el: el });
+      });
+      return parts;
+    }
+    function ui() {
+      var box = $('#listen'); if (!box) return;
+      box.classList.toggle('playing', st.on && !st.paused);
+      box.querySelector('.pbtn use').setAttribute('href', st.on && !st.paused ? '#i-pause' : '#i-play');
+      box.querySelector('.stop').hidden = !st.on;
+      var sub = $('#lsub');
+      if (st.on) sub.textContent = st.paused ? 'Σε παύση' : 'Διαβάζει… ' + Math.round(st.i / Math.max(1, st.parts.length) * 100) + '%';
+      $('#lbar').style.width = (st.on ? st.i / Math.max(1, st.parts.length) * 100 : 0) + '%';
+      Array.prototype.forEach.call(document.querySelectorAll('.body .speaking'), function (x) { x.classList.remove('speaking'); });
+      var cur = st.on && st.parts[st.i] && st.parts[st.i].el;
+      if (cur) cur.classList.add('speaking');
+    }
+    function speakNext() {
+      if (!st.on) return;
+      if (st.i >= st.parts.length) { stop(); toast('Τέλος άρθρου'); return; }
+      var part = st.parts[st.i];
+      var u = new SpeechSynthesisUtterance(part.t);
+      u.lang = 'el-GR'; var v = pickVoice(); if (v) u.voice = v;
+      u.rate = 1; u.pitch = 1;
+      u.onend = function () { if (!st.on || st.paused) return; st.i++; speakNext(); };
+      u.onstart = function () { st.fails = 0; };
+      u.onerror = function (ev) {
+        if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+        st.fails = (st.fails || 0) + 1;
+        if (st.fails >= 2) { stop(); toast('Η ανάγνωση με φωνή δεν είναι διαθέσιμη σε αυτή τη συσκευή'); return; }
+        st.i++; speakNext();
+      };
+      ui();
+      var el = part.el;
+      if (el) { var r = el.getBoundingClientRect(); if (r.top < 90 || r.bottom > innerHeight - 100) window.scrollTo({ top: window.scrollY + r.top - innerHeight * 0.3, behavior: 'smooth' }); }
+      synth.speak(u);
+    }
+    function start() {
+      synth.cancel();
+      st.parts = collect(); st.i = 0; st.on = true; st.paused = false;
+      if (!pickVoice() && synth.getVoices().length) toast('Δεν βρέθηκε ελληνική φωνή στη συσκευή — δοκιμάζω την προεπιλεγμένη');
+      clearInterval(st.keep);
+      // Chrome: σταματά μετά από ~15" χωρίς αυτό
+      st.keep = setInterval(function () { if (st.on && !st.paused && synth.speaking) { synth.pause(); synth.resume(); } }, 12000);
+      speakNext();
+    }
+    function stop() {
+      st.on = false; st.paused = false; clearInterval(st.keep);
+      try { synth.cancel(); } catch (e) {}
+      ui();
+    }
+    function toggle() {
+      if (!st.on) return start();
+      if (st.paused) { st.paused = false; synth.cancel(); speakNext(); }   // ξανά από την τρέχουσα πρόταση (πιο αξιόπιστο από resume)
+      else { st.paused = true; synth.cancel(); ui(); }
+    }
+    return { ok: ok, toggle: toggle, stop: function () { if (ok && st.on) stop(); } };
+  })();
+  document.addEventListener('visibilitychange', function () { /* συνεχίζει στο background όπου το επιτρέπει το κινητό */ });
 
   /* ================= install (PWA) ================= */
   var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
@@ -699,12 +817,14 @@
       case 'search': return { name: 'search', arg: h.slice(1).join('/'), tab: null };
       case 'podcast': return { name: 'podcast', arg: h[1], tab: 'podcast' };
       case 'events': return { name: 'events', tab: 'events' };
+      case 'saved': return { name: 'saved', tab: 'saved' };
       default: return { name: 'home', tab: 'home' };
     }
   }
   var navDepth = 0;
   function render(keepScroll) {
     var prev = S.route, r = parse(), el = $('#view');
+    if (!keepScroll) TTS.stop();
     if (prev && !keepScroll) S.scroll[prevKey] = window.scrollY;
     S.route = r; prevKey = location.hash || '#/';
     document.body.classList.toggle('reading', r.name === 'article');
@@ -764,6 +884,17 @@
       if (S.deferredInstall) { S.deferredInstall.prompt(); S.deferredInstall.userChoice.then(function () { S.deferredInstall = null; }); }
       else iosSheet();
     }
+    else if (act === 'save') {
+      var on = toggleSaved(S.byId[Number(t.getAttribute('data-id'))]);
+      t.classList.toggle('on', on); t.querySelector('use').setAttribute('href', on ? '#i-bmf' : '#i-bm');
+    }
+    else if (act === 'unsave') {
+      e.preventDefault(); e.stopPropagation();
+      var row = t.closest('.row'); toggleSaved(S.byId[Number(t.getAttribute('data-id'))]);
+      row.style.transition = 'opacity .25s'; row.style.opacity = 0; setTimeout(function () { render(true); }, 250);
+    }
+    else if (act === 'listen') TTS.toggle();
+    else if (act === 'lstop') TTS.stop();
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
   function shareThing(title, text, url) {
@@ -791,6 +922,7 @@
   var cached = load('syn_posts');
   if (cached && cached.length) { cacheRaw = cached; addPosts(cached); }
   render();
+  badge();
   Promise.all([loadOverrides(), loadCats()]).then(function () { classifyAll(); if (S.posts.length) onData(true); });
   loadAllPosts();
   loadFeed();
