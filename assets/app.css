@@ -387,6 +387,3 @@ html[data-theme=dark] .pushcard .btn{background:#fff;color:#1A2D5A}
 .body .imgrow.many{grid-template-columns:repeat(3,1fr)}
 .body .imgrow img{width:100%;height:100%;aspect-ratio:3/4;object-fit:cover;margin:0}
 
-/* ---------- φαρδιές φωτογραφίες ---------- */
-.ph.fitwide>img{object-fit:contain;background:transparent!important}
-.ph.fitwide>img.blur{object-fit:cover;filter:blur(18px) saturate(1.1) brightness(.85);transform:scale(1.15);z-index:0}

@@ -66,18 +66,9 @@
   function imgTag(url, cls, alt) {
     if (!url) return '';
     return '<img src="' + esc(url) + '" alt="' + esc(alt || '') + '" loading="lazy" decoding="async"' +
-      (cls ? ' class="' + cls + '"' : '') + ' onload="__fit(this)" onerror="this.classList.add(\'fail\')">';
+      (cls ? ' class="' + cls + '"' : '') + ' onerror="this.classList.add(\'fail\')">';
   }
-  // Πολύ φαρδιές φωτογραφίες (π.χ. 2:1): δεν κόβονται — μπαίνουν ολόκληρες με θολό φόντο από την ίδια εικόνα
-  window.__fit = function (im) {
-    var box = im.parentNode;
-    if (!box || !box.classList || !box.classList.contains('ph') || box.classList.contains('split') || !im.naturalWidth) return;
-    var r = im.naturalWidth / im.naturalHeight, br = box.clientWidth / Math.max(1, box.clientHeight);
-    if (r > br * 1.35 && box.clientWidth > 150) {
-      box.classList.add('fitwide');
-      if (!box.querySelector('img.blur')) { var b = im.cloneNode(); b.className = 'blur'; b.removeAttribute('onload'); b.alt = ''; box.insertBefore(b, im); }
-    }
-  };
+
 
   /* ================= state ================= */
   var S = {
@@ -362,6 +353,7 @@
   function loadOverrides() {
     return fetch('data/category-map.json', { cache: 'no-cache' }).then(function (r) { return r.json(); })
       .then(function (j) { S.overrides = j || {}; }).catch(function () {})
+      .then(function () { return fetch('data/focal.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { S.focal = j || {}; store('syn_focal', S.focal); }).catch(function () {}); })
       .then(function () { return fetch('data/authors.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }); })
       .then(function (j) {
         if (!j) return;
@@ -392,13 +384,15 @@
   function episodes() { return (S.feed && S.feed.podcast) || []; }
 
   /* ================= templates ================= */
+  S.focal = load('syn_focal') || {};
+  function focalStyle(p) { var f = S.focal[p.id]; return f ? ' style="object-position:' + esc(f) + '"' : ''; }
   function phHTML(p, size, extraCls) {
     var url = p.img ? (size === 'thumb' ? p.img.thumb : p.img.full) : '';
     if (p.img && p.img.pair) {
       var u2 = size === 'thumb' ? p.img.pair.thumb : p.img.pair.full;
       return '<div class="ph split ' + variant(p.id) + (extraCls ? ' ' + extraCls : '') + '">' + imgTag(url, 'l', '') + imgTag(u2, 'r', '') + '</div>';
     }
-    return '<div class="ph ' + variant(p.id) + (extraCls ? ' ' + extraCls : '') + '">' + imgTag(url, '', p.img && p.img.alt) + '</div>';
+    return '<div class="ph ' + variant(p.id) + (extraCls ? ' ' + extraCls : '') + '">' + imgTag(url, '', p.img && p.img.alt).replace('<img ', '<img' + focalStyle(p) + ' ') + '</div>';
   }
   function rowHTML(p, q) {
     var t = esc(p.title);

@@ -1,7 +1,7 @@
 /* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων */ /* οι ειδοποιήσεις έχουν δικό τους worker στο push/onesignal/ */
-var V = 'syn-v21';
-var SHELL = ['./', 'index.html', 'assets/app.css?v=21', 'assets/app.js?v=21', 'assets/logo.png', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json'];
+var V = 'syn-v22';
+var SHELL = ['./', 'index.html', 'assets/app.css?v=22', 'assets/app.js?v=22', 'assets/logo.png', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json', 'data/focal.json'];
 var DATA = 'syn-data', IMG = 'syn-img', FONT = 'syn-font';
 
 self.addEventListener('install', function (e) {
