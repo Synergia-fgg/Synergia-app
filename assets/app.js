@@ -863,8 +863,9 @@
         PUSH.ready = true;
         try {
           PUSH.supported = OneSignal.Notifications.isPushSupported();
-          PUSH.on = !!(OneSignal.User.PushSubscription.optedIn && Notification.permission === 'granted');
-          OneSignal.User.PushSubscription.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn); pushUI(); });
+          var ps = OneSignal.User.PushSubscription;
+          PUSH.on = !!(ps.optedIn && ps.token && Notification.permission === 'granted');
+          ps.addEventListener('change', function (ev) { PUSH.on = !!(ev.current && ev.current.optedIn && ev.current.token); pushUI(); });
         } catch (e) { plog('state ERROR: ' + e); }
         pushUI();
       });
@@ -915,8 +916,8 @@
         return OneSignal.User.PushSubscription.optIn().then(function () {
           plog('optIn resolved id=' + OneSignal.User.PushSubscription.id);
           done = true;
-          PUSH.on = true;
-          toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
+          PUSH.on = !!OneSignal.User.PushSubscription.token;
+          toast(PUSH.on ? 'Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔' : 'Η εγγραφή δεν ολοκληρώθηκε — δοκίμασε ξανά σε λίγο');
           pushUI();
         }).catch(function (e) { done = true; plog('optIn ERROR: ' + (e && (e.message || e))); toast('Κάτι πήγε στραβά — δοκίμασε ξανά'); });
       });
