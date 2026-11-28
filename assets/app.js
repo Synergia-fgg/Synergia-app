@@ -136,6 +136,8 @@
     var c = classify(p);
     return { id: c, auto: !!c };
   }
+  function isPB(p) { return /policy\s*brief/i.test(p.title + ' ' + p.excerpt + ' ' + p.text.slice(0, 400)); }
+  function inCat(p, id) { return id === 'pb' ? isPB(p) : postCats(p).indexOf(id) >= 0; }
   function catName(id) { return S.catById[id] ? S.catById[id].name : ''; }
   function postCats(p) {
     var real = realCats(p);
@@ -216,8 +218,12 @@
       var sz = (fm.media_details && fm.media_details.sizes) || {};
       var pick = function (names) { for (var i = 0; i < names.length; i++) if (sz[names[i]] && sz[names[i]].source_url) return sz[names[i]].source_url; return fm.source_url; };
       img = { full: pick(['large', 'medium_large', '1536x1536', 'full']), thumb: pick(['medium', 'medium_large', 'large']), alt: fm.alt_text || '' };
-    } else if (inl.length) {
-      img = { full: bestFromSrcset(inl[0], 900), thumb: bestFromSrcset(inl[0], 320), alt: inl[0].getAttribute('alt') || '' };
+    } else {
+      var big = inl.filter(function (x) {
+        var w = Number(x.getAttribute('width')) || 999, u = x.getAttribute('src') || '';
+        return w > 200 && !/pdf[^/]*\.(png|jpe?g|svg|gif)$|icon|logo/i.test(u);
+      })[0];
+      if (big) img = { full: bestFromSrcset(big, 900), thumb: bestFromSrcset(big, 320), alt: big.getAttribute('alt') || '' };
     }
     Array.prototype.forEach.call(doc.body.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,div,br,figure,blockquote,td'), function (e) { e.appendChild(doc.createTextNode('\n')); });
     var text = (doc.body.textContent || '').replace(/[ \t\u00a0]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
@@ -362,7 +368,7 @@
     var t = esc(p.title);
     if (q) t = highlight(p.title, q);
     return '<a class="row" href="#/a/' + p.id + '">' + phHTML(p, 'thumb') +
-      '<div class="bd">' + (p.cat ? '<span class="lbl">' + esc(catName(p.cat)) + '</span>' : '<span class="lbl">Άρθρο</span>') +
+      '<div class="bd">' + (isPB(p) ? '<span class="pbtag">Policy Brief</span>' : '') + (p.cat ? '<span class="lbl">' + esc(catName(p.cat)) + '</span>' : '<span class="lbl">Άρθρο</span>') +
       '<h4>' + t + '</h4><span class="m">' + esc(dShort(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</span></div></a>';
   }
   function heroHTML(p) {
@@ -407,10 +413,11 @@
 
   function homeList() {
     if (!S.homeCat) return S.posts;
-    return S.posts.filter(function (p) { return postCats(p).indexOf(S.homeCat) >= 0; });
+    return S.posts.filter(function (p) { return inCat(p, S.homeCat); });
   }
   V.home = function (el) {
     var chips = '<div class="chips" id="chips"><button class="chip' + (S.homeCat ? '' : ' on') + '" data-cat="0">Όλα</button>' +
+      (S.posts.some(isPB) ? '<button class="chip' + (S.homeCat === 'pb' ? ' on' : '') + '" data-cat="pb">Policy Briefs</button>' : '') +
       S.cats.map(function (c) { return '<button class="chip' + (S.homeCat === c.id ? ' on' : '') + '" data-cat="' + c.id + '">' + esc(c.name) + '</button>'; }).join('') + '</div>';
     el.innerHTML = headerHTML() + installCardHTML() + chips + '<div id="hlist"></div><div id="hmore"></div>';
     homeShown = 0;
@@ -482,9 +489,12 @@
     return 't-doc';
   }
   V.topics = function (el) {
-    var tiles = S.cats.map(function (c, i) {
+    var pbN = S.posts.filter(isPB).length;
+    var tiles = (pbN ? '<a class="tile wide pbtile" href="#/t/pb"><div class="ph v2"></div><svg class="ticon"><use href="#t-pdf"/></svg>' +
+      '<div class="bd"><span class="lbl" style="color:var(--sky);display:block;margin-bottom:6px">Μελέτες &amp; προτάσεις</span><b>Policy Briefs</b><small>' + pbN + (pbN === 1 ? ' policy brief' : ' policy briefs') + ' της Synergia</small></div></a>' : '') +
+      S.cats.map(function (c, i) {
       var n = catCount(c.id);
-      return '<a class="tile' + (i === 0 ? ' wide' : '') + '" href="#/t/' + c.id + '"><div class="ph ' + variant(c.id) + '"></div>' +
+      return '<a class="tile" href="#/t/' + c.id + '"><div class="ph ' + variant(c.id) + '"></div>' +
         '<svg class="ticon"><use href="#' + topicIcon(c.name) + '"/></svg>' +
         '<div class="bd"><b>' + esc(c.name) + '</b><small>' + (n || c.count) + ' άρθρα</small></div></a>';
     }).join('');
@@ -494,9 +504,9 @@
   };
 
   V.topic = function (el, id) {
-    id = Number(id);
-    var c = S.catById[id];
-    var list = S.posts.filter(function (p) { return postCats(p).indexOf(id) >= 0; });
+    id = id === 'pb' ? 'pb' : Number(id);
+    var c = id === 'pb' ? { name: 'Policy Briefs' } : S.catById[id];
+    var list = S.posts.filter(function (p) { return inCat(p, id); });
     el.innerHTML = '<header class="pagehead"><a class="iconbtn" href="#/topics" data-back aria-label="Πίσω"><svg><use href="#i-back"/></svg></a><h1>' + esc(c ? c.name : 'Θεματική') + '</h1></header>' +
       '<div style="padding:2px var(--pad) 6px;color:var(--muted);font-size:13px">' + list.length + ' άρθρα</div>' +
       (list.length ? list.map(function (p) { return rowHTML(p); }).join('') : (S.done ? '<div class="empty"><b>Κανένα άρθρο</b>Δεν υπάρχουν ακόμα άρθρα εδώ.</div>' : skeleton(4))) +
@@ -613,7 +623,18 @@
           var u = bestFromSrcset(n, 900);
           if (!u || /^data:/.test(u)) return;
           if (!heroRemoved && heroUrl && sameFile(u, heroUrl)) { heroRemoved = true; return; }
+          var w = Number(n.getAttribute('width')) || 0;
+          var link = n.closest('a'), href = link && link.getAttribute('href') || '';
+          if (/\.pdf(\?|#|$)/i.test(href) || /pdf[^/]*\.(png|jpe?g|svg|gif|webp)$/i.test(u)) {
+            if (/\.pdf(\?|#|$)/i.test(href)) {
+              var card = document.createElement('a'); card.className = 'pdfcard'; card.href = href; card.target = '_blank'; card.rel = 'noopener';
+              card.innerHTML = '<span class="pdfic">PDF</span><span><b>Κατέβασε το κείμενο</b><small>' + esc(decodeURIComponent(href.split('/').pop()).replace(/[-_]+/g, ' ').replace(/\.pdf.*$/i, '')) + '</small></span>';
+              dst.appendChild(card);
+            }
+            return;
+          }
           var im = document.createElement('img'); im.src = u; im.alt = n.getAttribute('alt') || ''; im.loading = 'lazy'; im.decoding = 'async';
+          if (w && w <= 200) { im.className = 'small'; im.width = w; }
           im.onerror = function () { im.remove(); };
           dst.appendChild(im); return;
         }
@@ -624,6 +645,7 @@
         }
         if (!ALLOWED[tag]) { walk(n, dst); return; }
         var el = document.createElement(tag);
+        if (tag === 'A' && /\.pdf(\?|#|$)/i.test(n.getAttribute('href') || '') && n.querySelector('img') && !n.textContent.trim()) { walk(n, dst); return; }
         if (tag === 'A') {
           var href = n.getAttribute('href') || '';
           if (/^(https?:|mailto:|tel:)/i.test(href)) { el.href = href; el.target = '_blank'; el.rel = 'noopener'; }
@@ -870,7 +892,7 @@
       return;
     }
     if (t.hasAttribute('data-cat')) {
-      S.homeCat = Number(t.getAttribute('data-cat'));
+      var dc = t.getAttribute('data-cat'); S.homeCat = dc === 'pb' ? 'pb' : Number(dc);
       Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'), function (c) { c.classList.toggle('on', c === t); });
       t.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
       renderHomeList(true);

@@ -306,3 +306,14 @@ body.reading .toast{bottom:calc(90px + var(--safe-b))}
 .syncbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;position:relative;z-index:1}
 .syncbtns .btn{padding:0 10px}
 .synccopy{display:block;width:100%;margin-top:10px;font:600 12.5px var(--sans);color:rgba(255,255,255,.75);text-decoration:underline;text-underline-offset:3px;position:relative;z-index:1}
+
+/* ---------- policy briefs ---------- */
+.pbtile{min-height:170px}
+.pbtile .ph{background:linear-gradient(135deg,#0E1B45,#1A2D5A 55%,#2A5CB8)}
+.pbtag{display:inline-block;margin:0 6px 4px 0;padding:3px 7px;border-radius:6px;background:var(--navy);color:#fff;font:800 9px/1.2 var(--sans);letter-spacing:.1em;text-transform:uppercase;vertical-align:1px}
+.body img.small{width:auto;max-width:72px;height:auto;border-radius:6px;display:inline-block;background:none}
+.pdfcard{display:flex!important;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--paper);border:1px solid var(--line);text-decoration:none!important;color:var(--ink)!important;font-family:var(--sans)}
+.pdfcard .pdfic{width:44px;height:52px;border-radius:8px;background:#D93025;color:#fff;font:800 12px var(--sans);display:grid;place-items:center;flex:none;letter-spacing:.04em;position:relative}
+.pdfcard .pdfic:after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 12px 12px 0;border-color:transparent #fff transparent transparent;opacity:.5}
+.pdfcard b{display:block;font:700 14.5px var(--sans);color:var(--navy)}
+.pdfcard small{display:block;font:400 12px/1.35 var(--sans);color:var(--muted);margin-top:3px;word-break:break-word}
