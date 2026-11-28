@@ -833,11 +833,11 @@
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   if (location.protocol === 'https:') {
     OneSignalDeferred.push(function (OneSignal) {
-      var scope = location.pathname.replace(/[^/]*$/, '');
+      var base = location.pathname.replace(/[^/]*$/, ''); // /Synergia-app/
       return OneSignal.init({
         appId: CFG.onesignal,
-        serviceWorkerPath: scope.replace(/^\//, '') + 'sw.js',
-        serviceWorkerParam: { scope: scope },
+        serviceWorkerPath: base.replace(/^\//, '') + 'push/onesignal/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: base + 'push/onesignal/' },
         notifyButton: { enable: false },
         promptOptions: { slidedown: { prompts: [] } },
         welcomeNotification: { title: 'Synergia', message: 'Τέλεια! Θα μαθαίνεις πρώτος για νέα άρθρα και εκδηλώσεις.' }
@@ -885,6 +885,8 @@
         toast(perm === 'denied' ? 'Δεν δόθηκε άδεια — μπορείς να την αλλάξεις από τις ρυθμίσεις' : 'Δεν ενεργοποιήθηκαν οι ειδοποιήσεις');
         return;
       }
+      var pc = $('#pushcard'); if (pc) pc.remove();
+      store('syn_push_x', 1);
       toast('Μια στιγμή…');
       var done = false;
       setTimeout(function () { if (!done) toast('Η σύνδεση αργεί — δοκίμασε ξανά σε λίγο'); }, 12000);
@@ -1056,12 +1058,7 @@
   loadFeed();
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    // Το OneSignal καταχωρεί το ίδιο sw.js· αν δεν φορτώσει (π.χ. ad-blocker), το καταχωρούμε εμείς
-    window.addEventListener('load', function () {
-      setTimeout(function () {
-        navigator.serviceWorker.getRegistration().then(function (r) { if (!r && !PUSH.ready) navigator.serviceWorker.register('sw.js').catch(function () {}); });
-      }, 8000);
-    });
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
   window.__syn = S; // για έλεγχο
 })();
