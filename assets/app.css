@@ -696,3 +696,12 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .mbio .muted{color:var(--muted);font-style:italic}
 .msheet .row{padding-left:0;padding-right:0}
 .msheet .row+.row:before{left:0;right:0}
+
+/* Γίνε μέλος */
+.topnav a.join{margin:6px 0 6px auto;padding:5px 13px;border-radius:999px;background:var(--gold);color:#fff;font-size:12.5px;align-self:center}
+.topnav a.join:after{display:none}
+/* εικόνες άρθρων: πιο στρογγυλές, με το πρόσωπο στο κέντρο */
+.row .ph{border-radius:24px!important}
+.hero{border-radius:26px!important}
+.row .ph>img{object-position:50% 25%}
+.hero .ph>img,.art-hero .ph>img{object-position:50% 25%}

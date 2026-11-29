@@ -532,7 +532,8 @@
     var on = n === 'manifesto' ? 'm' : n === 'about' ? 'a' : (n === 'home' ? 'h' : '');
     return '<nav class="topnav"><a href="#/" class="' + (on === 'h' ? 'on' : '') + '">Άρθρα</a>' +
       '<a href="#/manifesto" class="' + (on === 'm' ? 'on' : '') + '">Ιδρυτική Διακήρυξη</a>' +
-      '<a href="#/about" class="' + (on === 'a' ? 'on' : '') + '">Ποιοι είμαστε</a></nav>';
+      '<a href="#/about" class="' + (on === 'a' ? 'on' : '') + '">Ποιοι είμαστε</a>' +
+      '<a class="join" href="' + CFG.site + '/join-the-team/" target="_blank" rel="noopener">Γίνε μέλος</a></nav>';
   }
   function setHeadH() { var h = $('.apphead'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
 
@@ -614,7 +615,7 @@
       GROUPS.forEach(function (g, gi) {
         var list = S.members[g.id] || [], shown = '';
         list.forEach(function (m, i) { if (!qf || fold(m.name + ' ' + m.role).indexOf(qf) >= 0) { shown += memCard(m, gi, i, g.big); total++; } });
-        if (shown) secs += '<section class="msec" id="g-' + g.id + '"><div class="sect"><h3>' + esc(g.name) + ' <span class="cnt">' + list.length + '</span></h3></div>' +
+        if (shown) secs += '<section class="msec" id="g-' + g.id + '"><div class="sect"><h3>' + esc(g.name) + '</h3></div>' +
           '<div class="mgrid' + (g.big ? ' big' : '') + '">' + shown + '</div></section>';
       });
       if (!secs) secs = '<div class="empty"><b>Κανένα αποτέλεσμα</b>Δοκίμασε άλλο όνομα.</div>';
