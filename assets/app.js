@@ -700,7 +700,7 @@
       var parts = parseManifesto(j && j.content && j.content.rendered);
       if (parts) { S.manifesto = parts; store(MANI.key, parts); } else S.maniErr = true;
     }).catch(function () { S.maniErr = true; }).then(function () {
-      S.maniLoading = false; if (S.route && S.route.name === 'manifesto') rerenderSoft();
+      S.maniLoading = false; if (S.route && /^(manifesto|purpose|about)$/.test(S.route.name)) rerenderSoft();
     });
   }
 
