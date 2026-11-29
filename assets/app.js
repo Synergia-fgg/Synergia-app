@@ -624,7 +624,7 @@
     el.innerHTML = headerHTML() +
       '<div class="ahero"><span class="lbl">Synergia Institute for Public Policy</span><h1>Ποιοι είμαστε</h1>' +
       
-      '<a class="btn light small" href="#/manifesto">Διάβασε την Ιδρυτική Διακήρυξη →</a></div>' +
+      '</div>' +
       '<div class="gchips">' + GROUPS.map(function (g) { return '<button class="chip" data-act="memjump" data-g="' + g.id + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' +
       '<div style="padding:4px var(--pad) 0"><label class="searchbar"><svg class="ic"><use href="#i-search"/></svg><input id="memq" type="search" placeholder="Βρες μέλος…" value="' + esc(q) + '"></label></div>' +
       '<div id="msecs">' + secs + '</div>';

@@ -715,3 +715,4 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .topnav a.join{padding:5px 11px;font-size:12px}
 .ahero h1{margin-bottom:16px}
 @media (max-width:389px){.topnav a{font-size:13px;padding-left:5px;padding-right:5px}.topnav a.join{padding:5px 10px}}
+.ahero h1{margin-bottom:0}
