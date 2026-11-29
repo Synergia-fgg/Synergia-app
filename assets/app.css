@@ -9,7 +9,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--paper);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{overflow-x:hidden;overscroll-behavior-x:none}
+html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
 body{font-family:var(--sans);color:var(--text);-webkit-font-smoothing:antialiased;min-height:100vh}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -615,3 +615,39 @@ html[data-theme=dark] .evcard,html[data-theme=dark] .calcard{box-shadow:none}
 .pushcard .bd{flex:1 1 0}
 .pushcard .x{order:3;align-self:flex-start}
 .pushcard .btn{order:4;flex:1 1 100%}
+
+/* ---------- μόνιμη μπάρα ---------- */
+.apphead{position:sticky;top:0;z-index:30}
+.podhead{padding-top:22px}
+
+/* ---------- Ιδρυτική Διακήρυξη ---------- */
+.mstrip{display:flex;align-items:center;gap:12px;margin:12px var(--pad) 12px;padding:12px 14px;border-radius:var(--r);background:var(--soft);color:var(--ink);position:relative;overflow:hidden}
+.mstrip:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--gold)}
+.mstrip-ic{width:38px;height:38px;border-radius:12px;background:var(--navy);color:var(--gold);display:grid;place-items:center;flex:none}
+.mstrip-ic .ic{width:19px;height:19px}
+.mstrip-bd{flex:1;min-width:0}
+.mstrip-bd .lbl{display:block;font-size:10px;color:var(--royal)}
+.mstrip-bd em{display:block;font:italic 500 15px/1.3 var(--serif);color:var(--ink);margin-top:3px}
+.mstrip-go{font:600 12.5px var(--sans);color:var(--navy);white-space:nowrap}
+.mstrip:active{transform:scale(.98)}
+.mhero{background:linear-gradient(140deg,#0b2a4a,#071d36);color:#fff;padding:26px var(--pad) 52px;position:relative}
+.mhero:after{content:"";position:absolute;left:var(--pad);bottom:40px;width:48px;height:3px;background:var(--gold)}
+.mhero .lbl{color:var(--gold);display:block;margin-bottom:10px}
+.mhero h1{font:600 34px/1.06 var(--serif);letter-spacing:-.02em}
+.mhero p{font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.8);margin-top:12px;max-width:340px}
+.mart{padding-bottom:30px}
+.mpoint{display:flex;gap:14px;align-items:flex-start;background:var(--soft);border-radius:var(--r);padding:14px 16px}
+.body>.mpoint{margin-top:12px}
+.mpoint b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;font:600 16px var(--serif)}
+.mpoint p{font-size:.92em;line-height:1.6;margin:0}
+.mlist{list-style:none;padding:0!important}
+.mlist li{padding:10px 14px 10px 34px;position:relative;border-bottom:1px solid var(--line);margin:0!important;font-size:.95em}
+.mlist li:before{content:"";position:absolute;left:12px;top:19px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.mend{margin-top:34px;padding:22px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.mend .logo-mark{height:30px}
+.mend b{font:700 15px var(--sans);letter-spacing:.15em;color:var(--navy);margin-top:6px}
+.mend small{font:400 11px var(--serif);letter-spacing:.12em;color:var(--muted)}
+.mend .btn{margin-top:14px}
+html[data-theme=dark] .mstrip-go,html[data-theme=dark] .mend b,html[data-theme=dark] .mend .logo-mark{color:#fff}
+html[data-theme=dark] .mpoint b,html[data-theme=dark] .mstrip-ic{background:#123e67}
+.player{top:var(--hh,64px)}

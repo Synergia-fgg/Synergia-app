@@ -455,7 +455,7 @@
     var chips = '<div class="chips" id="chips"><button class="chip' + (S.homeCat ? '' : ' on') + '" data-cat="0">Όλα</button>' +
       (S.posts.some(isPB) ? '<button class="chip' + (S.homeCat === 'pb' ? ' on' : '') + '" data-cat="pb">Policy Briefs</button>' : '') +
       S.cats.map(function (c) { return '<button class="chip' + (S.homeCat === c.id ? ' on' : '') + '" data-cat="' + c.id + '">' + esc(c.name) + '</button>'; }).join('') + '</div>';
-    el.innerHTML = headerHTML() + pushCardHTML() + installCardHTML() + chips + '<div id="hlist"></div><div id="hmore"></div>';
+    el.innerHTML = headerHTML() + manifestoStripHTML() + pushCardHTML() + installCardHTML() + chips + '<div id="hlist"></div><div id="hmore"></div>';
     homeShown = 0;
     renderHomeList(true);
   };
@@ -524,6 +524,63 @@
     if (/πολιτικ/.test(n)) return 't-pol';
     return 't-doc';
   }
+
+  /* ================= Ιδρυτική Διακήρυξη ================= */
+  var MANI = { page: 120, key: 'syn_manifesto' };
+  function manifestoStripHTML() {
+    return '<a class="mstrip" href="#/manifesto"><span class="mstrip-ic"><svg class="ic"><use href="#t-doc"/></svg></span>' +
+      '<span class="mstrip-bd"><span class="lbl">Ιδρυτική Διακήρυξη</span><em>«Από το ατομικό εγώ στο συλλογικό εμείς»</em></span>' +
+      '<span class="mstrip-go">Διάβασε →</span></a>';
+  }
+  function parseManifesto(html) {
+    var d = document.createElement('div'); d.innerHTML = html || '';
+    var ws = d.querySelectorAll('.elementor-widget'), on = false, out = [];
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i], t = (w.textContent || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      if (/elementor-widget-heading/.test(w.className)) { if (/διακήρυξ/i.test(t)) { on = true; continue; } if (on && out.length) break; continue; }
+      if (on && /elementor-widget-text-editor/.test(w.className) && t) out.push(t);
+    }
+    if (!out.length) return null;
+    return out.map(function (t) {
+      var m = t.match(/^(\d)\)\s*(.*)$/);
+      if (m) return { type: 'point', n: m[1], text: m[2] };
+      if (/^[–-]\s/.test(t)) return { type: 'list', items: t.split(/\s*[–]\s*/).filter(Boolean) };
+      return { type: 'p', text: t };
+    });
+  }
+  function loadManifesto() {
+    if (S.maniLoading) return; S.maniLoading = true;
+    fetch(CFG.wp + '/pages/' + MANI.page + '?_fields=content,modified').then(function (r) { return r.json(); }).then(function (j) {
+      var parts = parseManifesto(j && j.content && j.content.rendered);
+      if (parts) { S.manifesto = parts; store(MANI.key, parts); } else S.maniErr = true;
+    }).catch(function () { S.maniErr = true; }).then(function () {
+      S.maniLoading = false; if (S.route && S.route.name === 'manifesto') rerenderSoft();
+    });
+  }
+  V.manifesto = function (el) {
+    var parts = S.manifesto || load(MANI.key);
+    if (!S.manifesto && !S.maniTried) { S.maniTried = true; loadManifesto(); }
+    var body = '';
+    if (parts) {
+      var firstP = true;
+      parts.forEach(function (x) {
+        if (x.type === 'point') body += '<div class="mpoint"><b>' + esc(x.n) + '</b><p>' + esc(x.text) + '</p></div>';
+        else if (x.type === 'list') body += '<ul class="mlist">' + x.items.map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>';
+        else { body += '<p' + (firstP ? ' class="dc"' : '') + '>' + esc(x.text) + '</p>'; firstP = false; }
+      });
+    } else if (S.maniErr) {
+      body = '<div class="empty"><b>Δεν φόρτωσε η διακήρυξη</b>Έλεγξε τη σύνδεσή σου.<br><a class="btn" href="' + CFG.site + '/sxetika-me-emas/" target="_blank" rel="noopener">Άνοιξέ τη στο site</a></div>';
+    } else body = '<div class="skel" style="height:14px;margin-top:20px"></div><div class="skel" style="height:14px;margin-top:12px"></div><div class="skel" style="height:14px;width:70%;margin-top:12px"></div>';
+    el.innerHTML = '<header class="pagehead"><a class="iconbtn" href="#/" data-back aria-label="Πίσω"><svg><use href="#i-back"/></svg></a><h1>Synergia</h1></header>' +
+      '<div class="mhero"><span class="lbl">Ποιοι είμαστε</span><h1>Ιδρυτική<br>Διακήρυξη</h1>' +
+      '<p>Γιατί δημιουργήσαμε τη Synergia: μια ανοιχτή κοινότητα σκέψης και δράσης για καλύτερη διακυβέρνηση.</p></div>' +
+      '<div class="art mart"><div class="body">' + body + '</div>' +
+      (parts ? '<div class="mend"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><b>SYNERGIA</b><small>for good governance</small>' +
+        '<a class="btn ghost small" href="' + CFG.site + '/sxetika-me-emas/" target="_blank" rel="noopener">Σχετικά με εμάς στο site ↗</a></div>' : '') +
+      '</div>';
+    document.title = 'Ιδρυτική Διακήρυξη · Synergia';
+  };
+
   V.topics = function (el) {
     var pbN = S.posts.filter(isPB).length;
     var tiles = (pbN ? '<a class="tile wide pbtile" href="#/t/pb"><div class="ph v2"></div><svg class="ticon"><use href="#t-pdf"/></svg>' +
@@ -728,7 +785,7 @@
     var cur = vid ? decodeURIComponent(vid) : '';
     var curEp = eps.filter(function (e) { return e.id === cur; })[0];
     var chUrl = 'https://www.youtube.com/channel/' + CFG.ytChannel;
-    el.innerHTML = '<div class="podhead"><span class="lbl">Synergia Podcast</span><h1>Συζητήσεις για<br>καλή διακυβέρνηση</h1>' +
+    el.innerHTML = headerHTML() + '<div class="podhead"><span class="lbl">Synergia Podcast</span><h1>Συζητήσεις για<br>καλή διακυβέρνηση</h1>' +
       '<p>Ομιλητές από τις εκδηλώσεις μας και μέλη της Synergia για τα θέματα που διαμορφώνουν την Ελλάδα του αύριο.</p>' +
       '<div class="acts">' + (eps.length ? '<a class="btn light small" href="#/podcast/' + encodeURIComponent(eps[0].id) + '"><svg class="ic" style="fill:currentColor;stroke:none;width:14px;height:14px"><use href="#i-play"/></svg>Τελευταίο επεισόδιο</a>' : '') +
       '<a class="btn small" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)" href="' + chUrl + '?sub_confirmation=1" target="_blank" rel="noopener"><svg class="ic"><use href="#i-yt"/></svg>Εγγραφή στο κανάλι</a></div></div>' +
@@ -1219,6 +1276,7 @@
       case 'podcast': return { name: 'podcast', arg: h[1], tab: 'podcast' };
       case 'events': return { name: 'events', tab: 'events' };
       case 'saved': return { name: 'saved', tab: null };
+      case 'manifesto': return { name: 'manifesto', tab: null };
       case 'calendar': return { name: 'calendar', tab: 'calendar', arg: h[1] };
       default: return { name: 'home', tab: 'home' };
     }
