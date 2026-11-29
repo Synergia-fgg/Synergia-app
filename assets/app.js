@@ -997,9 +997,9 @@
       // 4) κείμενα από κάτω προς τα πάνω
       var bottom = H - 140;
       // CTA
-      ctx.font = '600 28px ' + sans; ls('4px');
-      var cta = 'ΔΙΑΒΑΣΕ ΤΟ ΑΡΘΡΟ  →', cw = ctx.measureText(cta).width + 84;
-      ctx.fillStyle = '#fff'; ctx.fillRect(80, bottom - 96, cw, 96);
+      ctx.font = '600 34px ' + sans; ls('0px');
+      var cta = 'Διάβασε το άρθρο  →', cw = ctx.measureText(cta).width + 84;
+      ctx.fillStyle = '#fff'; rr(ctx, 80, bottom - 96, cw, 96, 48); ctx.fill();
       ctx.fillStyle = '#071d36'; ctx.fillText(cta, 122, bottom - 36); ls('0px');
       ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '500 30px ' + sans; ctx.fillText('synergia.org.gr', 80 + cw + 28, bottom - 36);
       // συγγραφέας
@@ -1008,7 +1008,7 @@
       ctx.fillText(wrapLines(ctx, [p.author ? p.author.name : '', dLong(p.date)].filter(Boolean).join('  ·  '), W - 160, 1)[0], 80, yy);
       // τίτλος
       var fs = p.title.length > 95 ? 66 : p.title.length > 60 ? 76 : 88;
-      ctx.font = '400 ' + fs + 'px ' + serif; ctx.fillStyle = '#fff'; ls(-Math.round(fs * .02) + 'px');
+      ctx.font = '600 ' + fs + 'px ' + serif; ctx.fillStyle = '#fff'; ls(-Math.round(fs * .02) + 'px');
       var lines = wrapLines(ctx, p.title, W - 160, 5), lh = fs * 1.14;
       var ty = yy - 86 - lh * (lines.length - 1);
       ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18;
@@ -1020,7 +1020,7 @@
       ctx.font = '600 26px ' + sans; ls('5px');
       var chip = wrapLines(ctx, cats || 'ΑΡΘΡΟ', W - 220, 1)[0], chw = ctx.measureText(chip).width + 56;
       var cy = ty - fs - 40;
-      ctx.fillStyle = '#c2a560'; ctx.fillRect(80, cy - 50, chw, 66);
+      ctx.fillStyle = '#c2a560'; rr(ctx, 80, cy - 50, chw, 66, 33); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.fillText(chip, 108, cy - 6); ls('0px');
       return new Promise(function (res, rej) {
         try { c.toBlob(function (b) { b ? res({ blob: b, dataUrl: c.toDataURL('image/jpeg', .9), photo: !!im || !p.img }) : rej(new Error('blob')); }, 'image/png'); } catch (e) { rej(e); }

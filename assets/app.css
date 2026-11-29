@@ -466,12 +466,6 @@ body{font-family:var(--sans);color:var(--ink);font-feature-settings:"cv11","ss01
 .body blockquote{border-left:2px solid var(--gold);font-family:var(--serif)}
 .author b{font-weight:600}
 
-/* τετράγωνες γωνίες, όπως στο site */
-.hero,.row .ph,.promo,.promo .ph,.install,.install img,.skel,.sk-row .skel:first-child,.empty,.tile,.tile .ticon,.searchbar,
-.art,.body img,.body .vid,.body p.note,.source,.share,.share button,.share a,.ep .thumb,.ytall,.evcard,.datebox,.calcard,.cd,
-.calitem,.calempty,.sync,.pbtag,.pdfcard,.pdfcard .pdfic,.pushcard,.pushcard .bell,.sheet,.toast,.chip,.btn,.badge,
-.storysheet img,.storyfs .sf-chip,.storyfs .sf-cta span,.storyfs .sf-brand img,.storyfs .sf-hint,mark{border-radius:0!important}
-.sheet .grab{border-radius:0}
 
 /* κουμπιά: κεφαλαία, αραιά, μικρά */
 .btn{font:600 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;height:46px;padding:0 20px;background:var(--navy);transition:background .2s,color .2s,transform .15s}
@@ -541,3 +535,79 @@ html[data-theme=dark] .share{background:#0c2440}
 html[data-theme=dark] .pdfcard b{color:var(--gold)}
 html[data-theme=dark] .av{background:var(--gold);color:#071d36}
 html[data-theme=dark] .body a{color:#d9c38f}
+
+/* =========================================================
+   ΠΙΟ ΦΙΛΙΚΟ: στρογγυλές γωνίες, πεζά κουμπιά, ευανάγνωστα
+   ========================================================= */
+:root{--r:16px;--rs:12px;--fs:18px;--soft:#f3efe4}
+body{font-size:15px}
+
+/* γωνίες */
+.hero,.tile,.evcard,.calcard,.sync,.promo,.pushcard,.empty,.share{border-radius:20px!important}
+.row .ph,.promo .ph,.ep .thumb,.ytall,.calitem,.source,.calempty,.install,.pdfcard,.body img,.body .vid,.body p.note,.searchbar{border-radius:var(--r)!important}
+.datebox,.cd,.pushcard .bell,.tile .ticon,.install img,.pdfcard .pdfic,.toast,.pbtag,.badge,.skel{border-radius:var(--rs)}
+.sheet{border-radius:26px 26px 0 0}
+.art{border-radius:26px 26px 0 0;margin-top:-26px}
+.storysheet img{border-radius:18px}
+
+/* κουμπιά: πεζά, στρογγυλά, πιο μαλακά */
+.btn{font:600 14px var(--sans);letter-spacing:0;text-transform:none;height:44px;padding:0 20px;border-radius:999px}
+.btn.small{font-size:13px;height:38px;padding:0 15px}
+.btn.ghost{background:var(--soft);box-shadow:none;color:var(--navy)}
+.pushcard .btn{letter-spacing:0;padding:0 16px}
+.chip{font:600 13.5px var(--sans);letter-spacing:0;text-transform:none;padding:9px 16px;border-radius:999px;background:#fff;border-color:rgba(7,29,54,.12)}
+.chip.on{background:var(--navy);color:#fff}
+.sect a,.sect button{font:600 13.5px var(--sans);letter-spacing:0;text-transform:none;border:0;padding:0;color:var(--royal)}
+.share button,.share a{font:600 12.5px var(--sans);letter-spacing:0;text-transform:none}
+.badge{border-radius:999px;letter-spacing:.12em;padding:7px 11px}
+.storyfs .sf-chip{border-radius:999px;letter-spacing:.1em}
+.storyfs .sf-cta span{border-radius:999px;letter-spacing:0;text-transform:none;font-size:15px}
+.iconbtn{border:0;background:var(--soft)}
+.glass{border-radius:50%}
+
+/* ετικέτες: λιγότερο αραιές, πιο καθαρές */
+.lbl{letter-spacing:.1em;font-size:11px;font-weight:700}
+.row .lbl,.ep .lbl{font-size:10.5px}
+.hint{letter-spacing:.1em}
+
+/* τίτλοι: πιο γεμάτοι, πιο εύκολοι στο μάτι */
+.bigtitle h1,.podhead h1{font:600 30px/1.12 var(--serif);letter-spacing:-.02em}
+.hero h2{font:600 23px/1.2 var(--serif);letter-spacing:-.01em}
+.row h4{font:600 16.5px/1.3 var(--serif);letter-spacing:0}
+.art h1{font:600 28px/1.18 var(--serif);letter-spacing:-.015em}
+.evcard .top h3{font:600 19px/1.25 var(--serif);letter-spacing:0}
+.sect h3,.sheet h3,.calhead b,.empty b,.pagehead h1{font-weight:600;letter-spacing:-.01em}
+.promo b,.tile b,.ep b,.calitem .bd>b,.synctop b,.player .bar b{font-weight:600}
+.storyfs h2{font-weight:600;letter-spacing:-.01em}
+
+/* κείμενο άρθρου: άνετο διάβασμα */
+.body{font:400 var(--fs)/1.72 var(--serif);color:#26313d}
+.body>*{margin-top:18px}
+.body>p.dc::first-letter{font-weight:600}
+.author{font-size:13px}
+.row .m,.ep small,.calitem small{font-size:12.5px}
+
+/* κάρτες: ζεστό φόντο, απαλές σκιές */
+.evcard,.calcard{border:0;box-shadow:0 6px 24px rgba(7,29,54,.08)}
+.hero{box-shadow:0 12px 30px -10px rgba(7,29,54,.35)}
+.calitem,.source,.calempty,.empty,.install{background:var(--soft)}
+.searchbar{box-shadow:none;background:var(--soft)}
+.pdfcard{border:0;background:var(--soft)}
+.row{padding-top:14px;padding-bottom:14px}
+.row:active{background:var(--soft)}
+.tile .ticon{background:rgba(255,255,255,.16)}
+.promo:after,.podhead:before,.evcard .top:after{height:3px}
+
+/* χρώμα: λίγο θερμότερο navy στα μεγάλα μπλοκ */
+.podhead,.sync,.evcard .top,.pushcard,.promo{background:linear-gradient(140deg,#0b2a4a,#071d36)}
+.promo.ev{background:linear-gradient(140deg,#123e67,#0b3057)}
+
+/* dark mode */
+html[data-theme=dark]{--soft:#0f2a48}
+html[data-theme=dark] .btn.ghost{background:var(--soft);color:var(--ink)}
+html[data-theme=dark] .chip{background:transparent}
+html[data-theme=dark] .chip.on{color:#071d36}
+html[data-theme=dark] .sect a,html[data-theme=dark] .sect button{color:#d9c38f}
+html[data-theme=dark] .iconbtn{background:var(--soft)}
+html[data-theme=dark] .body{color:var(--text)}
+html[data-theme=dark] .evcard,html[data-theme=dark] .calcard{box-shadow:none}
