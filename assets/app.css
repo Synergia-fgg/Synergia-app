@@ -650,4 +650,4 @@ html[data-theme=dark] .evcard,html[data-theme=dark] .calcard{box-shadow:none}
 .mend .btn{margin-top:14px}
 html[data-theme=dark] .mstrip-go,html[data-theme=dark] .mend b,html[data-theme=dark] .mend .logo-mark{color:#fff}
 html[data-theme=dark] .mpoint b,html[data-theme=dark] .mstrip-ic{background:#123e67}
-.player{top:var(--hh,64px)}
+.player{top:calc(var(--safe-t) + 59px)}
