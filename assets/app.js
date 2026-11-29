@@ -82,7 +82,7 @@
   function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
   function setTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
-    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'dark' ? '#0C1424' : '#1A2D5A');
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'dark' ? '#061529' : '#071d36');
     Array.prototype.forEach.call(document.querySelectorAll('[data-act=theme] use'), function (u) { u.setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon'); });
   }
   if (window.matchMedia) {
@@ -421,7 +421,7 @@
     return '<div class="empty"><b>Δεν φόρτωσαν τα άρθρα</b>Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.<br><button class="btn" data-act="retry">Δοκίμασε ξανά</button></div>';
   }
   function headerHTML() {
-    return '<header class="apphead"><a class="brand" href="#/"><img src="assets/logo.png" alt=""><div><b>SYNERGIA</b><small>for good governance</small></div></a>' +
+    return '<header class="apphead"><a class="brand" href="#/"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><div><b>SYNERGIA</b><small>for good governance</small></div></a>' +
       '<div class="hacts"><button class="iconbtn" data-act="theme" aria-label="Σκοτεινή / φωτεινή εμφάνιση"><svg><use href="#' + (isDark() ? 'i-sun' : 'i-moon') + '"/></svg></button>' +
       '<a class="iconbtn" href="#/saved" aria-label="Αποθηκευμένα" style="position:relative"><svg><use href="#i-bm"/></svg>' +
       (saved.length ? '<i class="hbadge">' + saved.length + '</i>' : '') + '</a>' +
@@ -965,45 +965,42 @@
   function makeStory(p) {
     var W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
     var ctx = c.getContext('2d');
-    var serif = '"Source Serif 4", Georgia, serif', sans = '-apple-system, "Helvetica Neue", Roboto, Arial, sans-serif';
+    var serif = '"Source Serif 4", Georgia, serif', sans = '"Inter", -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif';
     var fp = (S.focal[p.id] || '50% 28%').split(' ').map(function (v) { return parseFloat(v) / 100; });
     var ls = function (v) { if (ctx.letterSpacing !== undefined) ctx.letterSpacing = v; };
     return Promise.all([
       loadImg('assets/logo.png', false),
       p.img ? loadImgForCanvas(p.img.full) : null,
       p.img && p.img.pair ? loadImgForCanvas(p.img.pair.full) : null,
-      document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 80px "Source Serif 4"'), document.fonts.load('italic 400 30px "Source Serif 4"')]).catch(function () {}) : null
+      document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 80px "Source Serif 4"'), document.fonts.load('400 80px "Source Serif 4"'), document.fonts.load('600 34px "Inter"'), document.fonts.load('700 40px "Inter"')]).catch(function () {}) : null
     ]).then(function (r) {
       var logo = r[0], im = r[1], im2 = r[2];
       // 1) φωτογραφία σε όλο το φόντο
-      if (im && im2) { drawCover(ctx, im, 0, 0, W / 2 - 3, H, .5, .2); drawCover(ctx, im2, W / 2 + 3, 0, W / 2 - 3, H, .5, .2); ctx.fillStyle = '#0E1B45'; ctx.fillRect(W / 2 - 3, 0, 6, H); }
+      if (im && im2) { drawCover(ctx, im, 0, 0, W / 2 - 3, H, .5, .2); drawCover(ctx, im2, W / 2 + 3, 0, W / 2 - 3, H, .5, .2); ctx.fillStyle = '#071d36'; ctx.fillRect(W / 2 - 3, 0, 6, H); }
       else if (im) drawCover(ctx, im, 0, 0, W, H, isNaN(fp[0]) ? .5 : fp[0], isNaN(fp[1]) ? .25 : Math.min(fp[1], .35));
       else {
-        var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0E1B45'); g.addColorStop(.6, '#1A2D5A'); g.addColorStop(1, '#2A5CB8');
+        var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#04142a'); g.addColorStop(.6, '#071d36'); g.addColorStop(1, '#0b3057');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(42,92,184,.7)'; ctx.beginPath(); ctx.moveTo(W - 700, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 700); ctx.fill();
-        ctx.fillStyle = '#93D2F2'; ctx.beginPath(); ctx.moveTo(W - 330, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 330); ctx.fill();
       }
       // 2) σκίαση: πάνω για το λογότυπο, κάτω για τα κείμενα
-      var gt = ctx.createLinearGradient(0, 0, 0, 380); gt.addColorStop(0, 'rgba(14,27,69,.75)'); gt.addColorStop(1, 'rgba(14,27,69,0)');
+      var gt = ctx.createLinearGradient(0, 0, 0, 380); gt.addColorStop(0, 'rgba(7,29,54,.75)'); gt.addColorStop(1, 'rgba(7,29,54,0)');
       ctx.fillStyle = gt; ctx.fillRect(0, 0, W, 380);
-      var gb = ctx.createLinearGradient(0, H * .38, 0, H); gb.addColorStop(0, 'rgba(14,27,69,0)'); gb.addColorStop(.35, 'rgba(14,27,69,.72)'); gb.addColorStop(1, 'rgba(10,20,52,.97)');
+      var gb = ctx.createLinearGradient(0, H * .38, 0, H); gb.addColorStop(0, 'rgba(7,29,54,0)'); gb.addColorStop(.35, 'rgba(7,29,54,.72)'); gb.addColorStop(1, 'rgba(4,20,42,.97)');
       ctx.fillStyle = gb; ctx.fillRect(0, H * .38, W, H * .62);
-      // τρίγωνα Synergia
-      ctx.fillStyle = 'rgba(42,92,184,.85)'; ctx.beginPath(); ctx.moveTo(W - 300, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 300); ctx.fill();
-      ctx.fillStyle = '#93D2F2'; ctx.beginPath(); ctx.moveTo(W - 140, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 140); ctx.fill();
+      // χρυσή γραμμή κάτω
+      ctx.fillStyle = '#c2a560'; ctx.fillRect(0, H - 12, W, 12);
       // 3) λογότυπο
       var y = 110;
-      if (logo) { ctx.save(); rr(ctx, 80, y, 88, 98, 14); ctx.clip(); drawCover(ctx, logo, 80, y, 88, 98, 1, 1); ctx.restore(); }
-      ctx.fillStyle = '#fff'; ctx.font = '800 40px ' + sans; ls('7px'); ctx.fillText('SYNERGIA', 192, y + 48); ls('0px');
-      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = 'italic 400 30px ' + serif; ctx.fillText('for good governance', 192, y + 88);
+      ctx.fillStyle = '#fff'; [44, 66, 88].forEach(function (h, i) { var x = 84 + i * 22; ctx.save(); ctx.translate(x, y + 96); ctx.transform(1, Math.tan(-25 * Math.PI / 180), 0, 1, 0, 0); ctx.fillRect(0, -h, 14, h); ctx.restore(); });
+      ctx.fillStyle = '#fff'; ctx.font = '700 42px ' + sans; ls('6px'); ctx.fillText('SYNERGIA', 172, y + 50); ls('0px');
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '400 26px ' + serif; ls('3px'); ctx.fillText('for good governance', 172, y + 88); ls('0px');
       // 4) κείμενα από κάτω προς τα πάνω
       var bottom = H - 140;
       // CTA
-      ctx.font = '700 34px ' + sans;
-      var cta = 'Διάβασε το άρθρο  →', cw = ctx.measureText(cta).width + 84;
-      ctx.fillStyle = '#fff'; rr(ctx, 80, bottom - 96, cw, 96, 48); ctx.fill();
-      ctx.fillStyle = '#1A2D5A'; ctx.fillText(cta, 122, bottom - 36);
+      ctx.font = '600 28px ' + sans; ls('4px');
+      var cta = 'ΔΙΑΒΑΣΕ ΤΟ ΑΡΘΡΟ  →', cw = ctx.measureText(cta).width + 84;
+      ctx.fillStyle = '#fff'; ctx.fillRect(80, bottom - 96, cw, 96);
+      ctx.fillStyle = '#071d36'; ctx.fillText(cta, 122, bottom - 36); ls('0px');
       ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '500 30px ' + sans; ctx.fillText('synergia.org.gr', 80 + cw + 28, bottom - 36);
       // συγγραφέας
       var yy = bottom - 96 - 70;
@@ -1011,20 +1008,20 @@
       ctx.fillText(wrapLines(ctx, [p.author ? p.author.name : '', dLong(p.date)].filter(Boolean).join('  ·  '), W - 160, 1)[0], 80, yy);
       // τίτλος
       var fs = p.title.length > 95 ? 66 : p.title.length > 60 ? 76 : 88;
-      ctx.font = '700 ' + fs + 'px ' + serif; ctx.fillStyle = '#fff';
+      ctx.font = '400 ' + fs + 'px ' + serif; ctx.fillStyle = '#fff'; ls(-Math.round(fs * .02) + 'px');
       var lines = wrapLines(ctx, p.title, W - 160, 5), lh = fs * 1.14;
       var ty = yy - 86 - lh * (lines.length - 1);
       ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18;
       lines.forEach(function (l, i) { ctx.fillText(l, 80, ty + lh * i); });
-      ctx.shadowBlur = 0;
+      ctx.shadowBlur = 0; ls('0px');
       // ετικέτα θεματικής (chip)
       var cats = postCats(p).map(catName).filter(Boolean).join(' · ').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
       if (isPB(p)) cats = 'POLICY BRIEF' + (cats ? ' · ' + cats : '');
-      ctx.font = '800 28px ' + sans; ls('3px');
+      ctx.font = '600 26px ' + sans; ls('5px');
       var chip = wrapLines(ctx, cats || 'ΑΡΘΡΟ', W - 220, 1)[0], chw = ctx.measureText(chip).width + 56;
       var cy = ty - fs - 40;
-      ctx.fillStyle = '#93D2F2'; rr(ctx, 80, cy - 50, chw, 66, 33); ctx.fill();
-      ctx.fillStyle = '#0E1B45'; ctx.fillText(chip, 108, cy - 6); ls('0px');
+      ctx.fillStyle = '#c2a560'; ctx.fillRect(80, cy - 50, chw, 66);
+      ctx.fillStyle = '#fff'; ctx.fillText(chip, 108, cy - 6); ls('0px');
       return new Promise(function (res, rej) {
         try { c.toBlob(function (b) { b ? res({ blob: b, dataUrl: c.toDataURL('image/jpeg', .9), photo: !!im || !p.img }) : rej(new Error('blob')); }, 'image/png'); } catch (e) { rej(e); }
       });
@@ -1040,7 +1037,7 @@
       '<div class="sf-ph"><img src="' + esc(p.img.full) + '" style="object-position:' + esc(fp) + '"></div>') : '';
     var bg = document.createElement('div'); bg.className = 'storyfs';
     bg.innerHTML = photo + '<div class="sf-shade"></div><i class="sf-t1"></i><i class="sf-t2"></i>' +
-      '<div class="sf-brand"><img src="assets/logo.png" alt=""><div><b>SYNERGIA</b><small>for good governance</small></div></div>' +
+      '<div class="sf-brand"><span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span><div><b>SYNERGIA</b><small>for good governance</small></div></div>' +
       '<div class="sf-txt"><span class="sf-chip">' + esc(cats || 'Άρθρο') + '</span><h2>' + esc(p.title) + '</h2>' +
       '<div class="sf-meta">' + esc([p.author ? p.author.name : '', dLong(p.date)].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="sf-cta"><span>Διάβασε το άρθρο →</span> synergia.org.gr</div></div>' +
