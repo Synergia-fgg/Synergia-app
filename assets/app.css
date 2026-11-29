@@ -705,3 +705,8 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .hero{border-radius:26px!important}
 .row .ph>img{object-position:50% 25%}
 .hero .ph>img,.art-hero .ph>img{object-position:50% 25%}
+.topnav{gap:2px}
+.topnav a{padding:10px 7px 11px;font-size:13.5px}
+.topnav a.on:after{left:7px;right:7px}
+.topnav a.join{padding:5px 12px}
+@media (max-width:419px){.topnav .full{display:none}}
