@@ -773,12 +773,12 @@
   V.topics = function (el) {
     var pbN = S.posts.filter(isPB).length;
     var tiles = (pbN ? '<a class="tile wide pbtile" href="#/t/pb"><div class="ph v2"></div><svg class="ticon"><use href="#t-pdf"/></svg>' +
-      '<div class="bd"><span class="lbl" style="color:var(--sky);display:block;margin-bottom:6px">Μελέτες &amp; προτάσεις</span><b>Συλλογικός τόμος &amp; Policy Briefs</b><small>Το βιβλίο μας και ' + pbN + (pbN === 1 ? ' policy brief' : ' policy briefs') + '</small></div></a>' : '') +
+      '<div class="bd"><span class="lbl" style="color:var(--sky);display:block;margin-bottom:6px">Μελέτες &amp; προτάσεις</span><b>Συλλογικός τόμος &amp; Policy Briefs</b><small>Το βιβλίο μας και οι μελέτες μας</small></div></a>' : '') +
       S.cats.map(function (c, i) {
       var n = catCount(c.id);
       return '<a class="tile" href="#/t/' + c.id + '"><div class="ph ' + variant(c.id) + '"></div>' +
         '<svg class="ticon"><use href="#' + topicIcon(c.name) + '"/></svg>' +
-        '<div class="bd"><b>' + esc(c.name) + '</b><small>' + (n || c.count) + ' άρθρα</small></div></a>';
+        '<div class="bd"><b>' + esc(c.name) + '</b></div></a>';
     }).join('');
     el.innerHTML = headerHTML() + '<div class="bigtitle"><span class="lbl">Εξερεύνησε</span><h1>Θεματικές</h1><p>Όλα τα άρθρα της Synergia, οργανωμένα ανά πεδίο πολιτικής.</p></div>' +
       (S.cats.length ? '<div class="tgrid">' + tiles + '</div>' : (S.error ? errorHTML() : '<div class="tgrid">' + '<div class="skel" style="aspect-ratio:1"></div>'.repeat(4) + '</div>')) +
@@ -791,7 +791,7 @@
     var list = S.posts.filter(function (p) { return inCat(p, id); });
     el.innerHTML = '<header class="pagehead"><a class="iconbtn" href="#/topics" data-back aria-label="Πίσω"><svg><use href="#i-back"/></svg></a><h1>' + esc(c ? c.name : 'Θεματική') + '</h1></header>' +
       (id === 'pb' ? bookCardHTML() : '') +
-      (id === 'pb' ? '<div class="sect"><h3>Policy Briefs</h3></div>' : '<div style="padding:2px var(--pad) 6px;color:var(--muted);font-size:13px">' + list.length + ' άρθρα</div>') +
+      (id === 'pb' ? '<div class="sect"><h3>Policy Briefs</h3></div>' : '') +
       (list.length ? list.map(function (p) { return rowHTML(p); }).join('') : (S.done ? '<div class="empty"><b>Κανένα άρθρο</b>Δεν υπάρχουν ακόμα άρθρα εδώ.</div>' : skeleton(4))) +
       (!S.done && list.length ? '<div class="more"><div class="spinner"></div></div>' : '');
   };
