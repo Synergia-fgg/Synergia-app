@@ -508,7 +508,7 @@ body{font-family:var(--sans);color:var(--ink);font-feature-settings:"cv11","ss01
 .share{background:var(--navy)}
 .share button,.share a{font:600 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase}
 .pushcard{background:var(--navy)}
-.pushcard .btn{background:var(--gold);color:#fff}
+.pushcard .btn{background:var(--gold);color:#fff;letter-spacing:.06em;padding:0 12px}
 .promo.ev{background:var(--blue,#0b3057)}
 .roundbtn{background:var(--gold);color:#fff}
 
