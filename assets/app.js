@@ -665,16 +665,28 @@
   var BOOK = {
     title: 'Προτάσεις Διακυβέρνησης για την Ελλάδα του Μέλλοντος',
     cover: 'https://www.epbooks.gr/wp-content/uploads/2025/11/230030.jpg',
-    buy: 'https://www.epbooks.gr/shop/biblia-gia-enilikes/dokimia-meletes/synergeia-protaseis-diakyvernisis-g/',
-    buy2: 'https://www.ianos.gr/books/politiki/dimosia-dioikisi/sinergia-protasis-diakivernisis-gia-tin-ellada-tou-mellontos-0591655'
+    buy: 'https://www.epbooks.gr/shop/biblia-gia-enilikes/dokimia-meletes/synergeia-protaseis-diakyvernisis-g/'
   };
+  S.reviews = load('syn_reviews') || [];
+  fetch('data/reviews.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (Array.isArray(j)) { var ch = JSON.stringify(j) !== JSON.stringify(S.reviews); S.reviews = j; store('syn_reviews', j); if (ch && S.route && /^(topics|topic)$/.test(S.route.name)) rerenderSoft(); }
+  }).catch(function () {});
+  function reviewsHTML() {
+    var rv = (S.reviews || []).filter(function (x) { return x && x.quote; });
+    if (!rv.length) return '';
+    return '<div class="reviews"><div class="sect" style="padding-top:14px"><h3>Είπαν για εμάς</h3></div><div class="rvscroll">' + rv.map(function (x) {
+      var who = '<b>' + esc(x.name || '') + '</b>' + (x.role ? '<small>' + esc(x.role) + '</small>' : '');
+      return '<figure class="rv"><span class="rvq">“</span><blockquote>' + esc(x.quote) + '</blockquote><figcaption>' +
+        (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + who + '</a>' : who) + '</figcaption></figure>';
+    }).join('') + '</div></div>';
+  }
   function bookCardHTML() {
     return '<div class="book"><a class="book-cover" href="' + BOOK.buy + '" target="_blank" rel="noopener">' +
       '<img src="https://i0.wp.com/' + BOOK.cover.replace(/^https?:\/\//, '') + '?w=300" data-orig="' + BOOK.cover + '" onerror="if(this.src!==this.dataset.orig){this.src=this.dataset.orig}else{this.parentNode.classList.add(\'noimg\');this.remove()}" alt="Εξώφυλλο"><i>SYNERGIA</i></a>' +
       '<div class="book-bd"><span class="lbl">Το βιβλίο μας</span><b>' + esc(BOOK.title) + '</b>' +
       '<small>Συλλογικός τόμος · 50 συγγραφείς · Εκδόσεις Παπαδόπουλος</small>' +
       '<div class="book-acts"><a class="btn small" href="' + BOOK.buy + '" target="_blank" rel="noopener">Αγόρασέ το</a>' +
-      '<a class="book-alt" href="' + BOOK.buy2 + '" target="_blank" rel="noopener">ή στον Ιανό ↗</a></div></div></div>';
+      '</div></div></div>' + reviewsHTML();
   }
 
   /* ================= Ιδρυτική Διακήρυξη ================= */

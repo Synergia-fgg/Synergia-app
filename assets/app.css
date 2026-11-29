@@ -753,3 +753,14 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .book-alt{font:600 12.5px var(--sans);color:rgba(255,255,255,.8);text-decoration:underline;text-underline-offset:3px}
 html[data-theme=dark] .book-acts .btn{color:#071d36}
 @media (max-width:419px){.topnav a{font-size:12px;padding-left:4px;padding-right:4px}.topnav a.join{font-size:11px;padding:4px 8px}}
+
+/* είπαν για εμάς */
+.rvscroll{display:flex;gap:12px;overflow-x:auto;padding:4px var(--pad) 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.rvscroll::-webkit-scrollbar{display:none}
+.rv{flex:none;width:82%;max-width:420px;scroll-snap-align:start;margin:0;padding:18px 18px 16px;border-radius:20px;background:var(--soft);position:relative;display:flex;flex-direction:column}
+.rv:only-child{width:100%}
+.rvq{font:600 54px/0.6 var(--serif);color:var(--gold);height:22px;display:block}
+.rv blockquote{margin:8px 0 14px;font:italic 400 16px/1.55 var(--serif);color:var(--ink);flex:1}
+.rv figcaption b{display:block;font:600 14px var(--sans);color:var(--navy)}
+.rv figcaption small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+html[data-theme=dark] .rv figcaption b{color:#fff}
