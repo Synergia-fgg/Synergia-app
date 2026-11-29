@@ -596,6 +596,13 @@
     return '<button class="mem' + (big ? ' big' : '') + '" data-mem="' + gi + ':' + i + '"><span class="mem-ph"><i>' + esc(initials(m.name)) + '</i>' + ph + '</span>' +
       '<b>' + esc(m.name) + '</b>' + (m.role ? '<small>' + esc(m.role) + '</small>' : '') + '</button>';
   }
+  function purposeShort() {
+    var t = String(S.purpose || ''), i = t.search(/[HΗ] Συνέργεια είναι/);
+    if (i < 0) return 'Μια ανοιχτή κοινότητα σκέψης και δράσης για καλύτερη διακυβέρνηση της Ελλάδας.';
+    t = t.slice(i).replace(/^H /, 'Η ');
+    var m = t.match(/^.*?\.(\s|$)/);
+    return (m ? m[0] : t.slice(0, 300)).trim();
+  }
   V.about = function (el) {
     if (!S.members) { var c = load('syn_members'); if (c && c.m) { S.members = c.m; if (Date.now() - c.t > 864e5 && !S.memTried) { S.memTried = true; loadMembers(); } } }
     if (!S.members && !S.memTried) { S.memTried = true; loadMembers(); }
@@ -615,7 +622,7 @@
     else secs = '<div class="mgrid big" style="margin-top:16px">' + '<div class="skel" style="aspect-ratio:3/4"></div>'.repeat(4) + '</div>';
     el.innerHTML = headerHTML() +
       '<div class="ahero"><span class="lbl">Synergia Institute for Public Policy</span><h1>Ποιοι είμαστε</h1>' +
-      '<p>' + esc(S.purpose ? S.purpose.slice(0, 420).replace(/\s\S*$/, '') + (S.purpose.length > 420 ? '…' : '') : 'Μια ανοιχτή κοινότητα σκέψης και δράσης για καλύτερη διακυβέρνηση της Ελλάδας.') + '</p>' +
+      '<p>' + esc(purposeShort()) + '</p>' +
       '<a class="btn light small" href="#/manifesto">Διάβασε την Ιδρυτική Διακήρυξη →</a></div>' +
       '<div class="gchips">' + GROUPS.map(function (g) { return '<button class="chip" data-act="memjump" data-g="' + g.id + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' +
       '<div style="padding:4px var(--pad) 0"><label class="searchbar"><svg class="ic"><use href="#i-search"/></svg><input id="memq" type="search" placeholder="Βρες μέλος…" value="' + esc(q) + '"></label></div>' +
