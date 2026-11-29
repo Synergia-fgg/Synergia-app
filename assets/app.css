@@ -611,3 +611,7 @@ html[data-theme=dark] .sect a,html[data-theme=dark] .sect button{color:#d9c38f}
 html[data-theme=dark] .iconbtn{background:var(--soft)}
 html[data-theme=dark] .body{color:var(--text)}
 html[data-theme=dark] .evcard,html[data-theme=dark] .calcard{box-shadow:none}
+.pushcard{flex-wrap:wrap;row-gap:12px;padding:14px}
+.pushcard .bd{flex:1 1 0}
+.pushcard .x{order:3;align-self:flex-start}
+.pushcard .btn{order:4;flex:1 1 100%}

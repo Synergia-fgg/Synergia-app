@@ -1,6 +1,6 @@
 /* Synergia service worker: εφαρμογή offline + αποθήκευση άρθρων/εικόνων */ /* οι ειδοποιήσεις έχουν δικό τους worker στο push/onesignal/ */
-var V = 'syn-v35';
-var SHELL = ['./', 'index.html', 'assets/app.css?v=35', 'assets/app.js?v=35', 'assets/logo.png', 'manifest.webmanifest',
+var V = 'syn-v36';
+var SHELL = ['./', 'index.html', 'assets/app.css?v=36', 'assets/app.js?v=36', 'assets/logo.png', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/favicon-64.png', 'icons/apple-touch-icon.png', 'data/category-map.json', 'data/authors.json', 'data/focal.json'];
 var DATA = 'syn-data', IMG = 'syn-img', FONT = 'syn-font';
 
