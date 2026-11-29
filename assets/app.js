@@ -660,6 +660,23 @@
     if (e.target.closest('[data-act=memretry]')) { S.memErr = false; S.memTried = true; loadMembers(); rerenderSoft(); }
   });
 
+
+  /* ================= Το βιβλίο μας ================= */
+  var BOOK = {
+    title: 'Προτάσεις Διακυβέρνησης για την Ελλάδα του Μέλλοντος',
+    cover: 'https://www.epbooks.gr/wp-content/uploads/2025/11/230030.jpg',
+    buy: 'https://www.epbooks.gr/shop/biblia-gia-enilikes/dokimia-meletes/synergeia-protaseis-diakyvernisis-g/',
+    buy2: 'https://www.ianos.gr/books/politiki/dimosia-dioikisi/sinergia-protasis-diakivernisis-gia-tin-ellada-tou-mellontos-0591655'
+  };
+  function bookCardHTML() {
+    return '<div class="book"><a class="book-cover" href="' + BOOK.buy + '" target="_blank" rel="noopener">' +
+      '<img src="https://i0.wp.com/' + BOOK.cover.replace(/^https?:\/\//, '') + '?w=300" data-orig="' + BOOK.cover + '" onerror="if(this.src!==this.dataset.orig){this.src=this.dataset.orig}else{this.parentNode.classList.add(\'noimg\');this.remove()}" alt="Εξώφυλλο"><i>SYNERGIA</i></a>' +
+      '<div class="book-bd"><span class="lbl">Το βιβλίο μας</span><b>' + esc(BOOK.title) + '</b>' +
+      '<small>Συλλογικός τόμος · 50 συγγραφείς · Εκδόσεις Παπαδόπουλος</small>' +
+      '<div class="book-acts"><a class="btn small" href="' + BOOK.buy + '" target="_blank" rel="noopener">Αγόρασέ το</a>' +
+      '<a class="book-alt" href="' + BOOK.buy2 + '" target="_blank" rel="noopener">ή στον Ιανό ↗</a></div></div></div>';
+  }
+
   /* ================= Ιδρυτική Διακήρυξη ================= */
   var MANI = { page: 120, key: 'syn_manifesto' };
   function manifestoStripHTML() {
@@ -752,7 +769,7 @@
         '<div class="bd"><b>' + esc(c.name) + '</b><small>' + (n || c.count) + ' άρθρα</small></div></a>';
     }).join('');
     el.innerHTML = headerHTML() + '<div class="bigtitle"><span class="lbl">Εξερεύνησε</span><h1>Θεματικές</h1><p>Όλα τα άρθρα της Synergia, οργανωμένα ανά πεδίο πολιτικής.</p></div>' +
-      (S.cats.length ? '<div class="tgrid">' + tiles + '</div>' : (S.error ? errorHTML() : '<div class="tgrid">' + '<div class="skel" style="aspect-ratio:1"></div>'.repeat(4) + '</div>')) +
+      bookCardHTML() + (S.cats.length ? '<div class="tgrid">' + tiles + '</div>' : (S.error ? errorHTML() : '<div class="tgrid">' + '<div class="skel" style="aspect-ratio:1"></div>'.repeat(4) + '</div>')) +
       '<div class="sect"><h3>Αναζήτηση</h3></div><div style="padding:0 var(--pad)"><a class="searchbar" href="#/search"><svg class="ic"><use href="#i-search"/></svg><span style="font-size:15px">Ψάξε άρθρο, θέμα, πρόσωπο…</span></a></div>';
   };
 
@@ -761,6 +778,7 @@
     var c = id === 'pb' ? { name: 'Policy Briefs' } : S.catById[id];
     var list = S.posts.filter(function (p) { return inCat(p, id); });
     el.innerHTML = '<header class="pagehead"><a class="iconbtn" href="#/topics" data-back aria-label="Πίσω"><svg><use href="#i-back"/></svg></a><h1>' + esc(c ? c.name : 'Θεματική') + '</h1></header>' +
+      (id === 'pb' ? bookCardHTML() : '') +
       '<div style="padding:2px var(--pad) 6px;color:var(--muted);font-size:13px">' + list.length + ' άρθρα</div>' +
       (list.length ? list.map(function (p) { return rowHTML(p); }).join('') : (S.done ? '<div class="empty"><b>Κανένα άρθρο</b>Δεν υπάρχουν ακόμα άρθρα εδώ.</div>' : skeleton(4))) +
       (!S.done && list.length ? '<div class="more"><div class="spinner"></div></div>' : '');
