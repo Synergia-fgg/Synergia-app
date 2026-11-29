@@ -530,7 +530,7 @@
   function topNavHTML() {
     var n = S.route ? S.route.name : 'home';
     var on = n === 'manifesto' ? 'm' : n === 'about' ? 'a' : (n === 'home' ? 'h' : '');
-    return '<nav class="topnav"><a href="#/" class="' + (on === 'h' ? 'on' : '') + '">Άρθρα</a>' +
+    return '<nav class="topnav"><a href="#/" class="' + (on === 'h' ? 'on' : '') + '">Κεντρική</a>' +
       '<a href="#/manifesto" class="' + (on === 'm' ? 'on' : '') + '"><span class="full">Ιδρυτική </span>Διακήρυξη</a>' +
       '<a href="#/about" class="' + (on === 'a' ? 'on' : '') + '">Ποιοι είμαστε</a>' +
       '<a class="join" href="' + CFG.site + '/join-the-team/" target="_blank" rel="noopener">Γίνε μέλος</a></nav>';
@@ -623,7 +623,7 @@
     else secs = '<div class="mgrid big" style="margin-top:16px">' + '<div class="skel" style="aspect-ratio:3/4"></div>'.repeat(4) + '</div>';
     el.innerHTML = headerHTML() +
       '<div class="ahero"><span class="lbl">Synergia Institute for Public Policy</span><h1>Ποιοι είμαστε</h1>' +
-      '<p>' + esc(purposeShort()) + '</p>' +
+      
       '<a class="btn light small" href="#/manifesto">Διάβασε την Ιδρυτική Διακήρυξη →</a></div>' +
       '<div class="gchips">' + GROUPS.map(function (g) { return '<button class="chip" data-act="memjump" data-g="' + g.id + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' +
       '<div style="padding:4px var(--pad) 0"><label class="searchbar"><svg class="ic"><use href="#i-search"/></svg><input id="memq" type="search" placeholder="Βρες μέλος…" value="' + esc(q) + '"></label></div>' +
