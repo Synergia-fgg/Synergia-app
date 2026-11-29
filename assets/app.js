@@ -529,13 +529,15 @@
   /* ================= μπάρα πλοήγησης πάνω ================= */
   function topNavHTML() {
     var n = S.route ? S.route.name : 'home';
-    var on = n === 'manifesto' ? 'm' : n === 'about' ? 'a' : (n === 'home' ? 'h' : '');
-    return '<nav class="topnav"><a href="#/" class="' + (on === 'h' ? 'on' : '') + '">Κεντρική</a>' +
-      '<a href="#/manifesto" class="' + (on === 'm' ? 'on' : '') + '">Σκοπός</a>' +
-      '<a href="#/about" class="' + (on === 'a' ? 'on' : '') + '">Ποιοι είμαστε</a>' +
+    var it = [['#/', 'home', 'Αρχική'], ['#/purpose', 'purpose', 'Σκοπός'], ['#/manifesto', 'manifesto', 'Ιδρυτική<span class="full"> Διακήρυξη</span>'], ['#/about', 'about', 'Ποιοι είμαστε']];
+    return '<nav class="topnav">' + it.map(function (x) { return '<a href="' + x[0] + '" class="' + (n === x[1] ? 'on' : '') + '">' + x[2] + '</a>'; }).join('') +
       '<a class="join" href="' + CFG.site + '/join-the-team/" target="_blank" rel="noopener">Γίνε μέλος</a></nav>';
   }
-  function setHeadH() { var h = $('.apphead'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px'); }
+  function setHeadH() {
+    var h = $('.apphead'); if (h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+    var nv = $('.topnav'), a = nv && nv.querySelector('a.on');
+    if (nv && a) nv.scrollLeft = Math.max(0, a.offsetLeft - (nv.clientWidth - a.offsetWidth) / 2);
+  }
 
   /* ================= Ποιοι είμαστε / μέλη ================= */
   var GROUPS = [
@@ -668,6 +670,14 @@
   function parseManifesto(html) {
     var d = document.createElement('div'); d.innerHTML = html || '';
     Array.prototype.forEach.call(d.querySelectorAll('style,script'), function (x) { x.remove(); });
+    var at = d.querySelector('.about-title'), ac = d.querySelector('.about-containt');
+    if (ac) {
+      S.purposeObj = {
+        title: at ? at.textContent.replace(/\s+/g, ' ').trim() : '',
+        paras: ac.innerHTML.split(/<br\s*\/?>\s*<br\s*\/?>/i).map(function (h) { return decode(h).replace(/\s+/g, ' ').replace(/^H /, 'Η ').trim(); }).filter(Boolean)
+      };
+      store('syn_purpose2', S.purposeObj);
+    }
     var ws = d.querySelectorAll('.elementor-widget'), on = false, out = [], purpose = [];
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i], t = (w.textContent || '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -693,6 +703,21 @@
       S.maniLoading = false; if (S.route && S.route.name === 'manifesto') rerenderSoft();
     });
   }
+
+  V.purpose = function (el) {
+    var po = S.purposeObj || load('syn_purpose2');
+    if (!S.purposeObj && !S.maniTried) { S.maniTried = true; loadManifesto(); }
+    var body;
+    if (po && po.paras && po.paras.length) body = po.paras.map(function (t, i) { return '<p' + (i === 0 ? ' class="dc"' : '') + '>' + esc(t) + '</p>'; }).join('');
+    else if (S.maniErr) body = '<div class="empty"><b>Δεν φόρτωσε</b>Έλεγξε τη σύνδεσή σου.</div>';
+    else body = '<div class="skel" style="height:14px;margin-top:20px"></div><div class="skel" style="height:14px;margin-top:12px"></div><div class="skel" style="height:14px;width:70%;margin-top:12px"></div>';
+    el.innerHTML = headerHTML() + '<div class="mhero"><span class="lbl">Ο σκοπός μας</span><h1>' + esc(po && po.title || 'Ουσιαστικότερος διάλογος, παραγωγή πολιτικής') + '</h1></div>' +
+      '<div class="art mart"><div class="body">' + body + '</div>' +
+      '<a class="mnext" href="#/manifesto"><span class="lbl">Διάβασε ακόμα</span><b>Ιδρυτική Διακήρυξη</b><i>→</i></a>' +
+      '<a class="mnext" href="#/about"><span class="lbl">Γνώρισέ μας</span><b>Ποιοι είμαστε</b><i>→</i></a></div>';
+    document.title = 'Ο σκοπός μας · Synergia';
+  };
+
   V.manifesto = function (el) {
     var parts = S.manifesto || load(MANI.key);
     if (!S.manifesto && !S.maniTried) { S.maniTried = true; loadManifesto(); }
@@ -1412,6 +1437,7 @@
       case 'events': return { name: 'events', tab: 'events' };
       case 'saved': return { name: 'saved', tab: null };
       case 'manifesto': return { name: 'manifesto', tab: null };
+      case 'purpose': return { name: 'purpose', tab: null };
       case 'about': return { name: 'about', tab: null, arg: h[1] };
       case 'calendar': return { name: 'calendar', tab: 'calendar', arg: h[1] };
       default: return { name: 'home', tab: 'home' };

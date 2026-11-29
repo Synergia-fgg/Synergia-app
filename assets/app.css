@@ -716,3 +716,15 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .ahero h1{margin-bottom:16px}
 @media (max-width:389px){.topnav a{font-size:13px;padding-left:5px;padding-right:5px}.topnav a.join{padding:5px 10px}}
 .ahero h1{margin-bottom:0}
+
+/* σκοπός */
+.mhero h1{font-size:30px}
+.mnext{display:flex;flex-wrap:wrap;align-items:center;margin-top:12px;padding:16px 18px;border-radius:var(--r);background:var(--soft);color:var(--ink)}
+.art .mnext:first-of-type{margin-top:30px}
+.mnext .lbl{flex:1 1 100%;font-size:10px;margin-bottom:4px}
+.mnext b{flex:1;font:600 18px var(--serif)}
+.mnext i{font-style:normal;color:var(--gold);font-size:20px}
+/* μπάρα: κύλιση όταν δεν χωράει */
+.topnav{scroll-behavior:smooth;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.topnav a.join{margin-left:6px}
+.topnav:after{content:"";flex:none;width:14px}
