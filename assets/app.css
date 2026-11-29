@@ -710,3 +710,6 @@ html[data-theme=dark] .topnav a.on{color:#fff}
 .topnav a.on:after{left:7px;right:7px}
 .topnav a.join{padding:5px 12px}
 @media (max-width:419px){.topnav .full{display:none}}
+.topnav a{padding-left:6px;padding-right:6px}
+.topnav a.on:after{left:6px;right:6px}
+.topnav a.join{padding:5px 11px;font-size:12px}
