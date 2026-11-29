@@ -156,6 +156,10 @@
     var c = classify(p);
     return { id: c, auto: !!c };
   }
+  /* χρόνος ανάγνωσης: κείμενο + λέξεις των PDF (data/pdfwords.json: {postId: λέξεις}) */
+  S.pdfWords = load('syn_pdfwords') || {};
+  fetch('data/pdfwords.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { if (j) { S.pdfWords = j; store('syn_pdfwords', j); } }).catch(function () {});
+  function readMins(p) { var w = Number(S.pdfWords[p.id]) || 0; return w ? Math.max(1, Math.round((p.words || p.mins * 200) / 200 + w / 200)) : p.mins; }
   function isPB(p) { return /policy\s*brief/i.test(p.title + ' ' + p.excerpt + ' ' + p.text.slice(0, 400)); }
   function inCat(p, id) { return id === 'pb' ? isPB(p) : postCats(p).indexOf(id) >= 0; }
   function catsText(p) {
@@ -259,7 +263,7 @@
     var excerpt = decode(raw.excerpt && raw.excerpt.rendered).replace(/\s*\[(…|&hellip;|\.\.\.)\]\s*$/, '…');
     var p = {
       id: raw.id, date: raw.date, link: raw.link, title: title, excerpt: excerpt, html: html,
-      categories: raw.categories || [], img: img, text: text, mins: Math.max(1, Math.round(words / 200)),
+      categories: raw.categories || [], img: img, text: text, mins: Math.max(1, Math.round(words / 200)), words: words,
       author: findByline(excerpt + '\n' + text.slice(0, 600)) || findByline(text.slice(-700)),
       pubNote: pubNote(excerpt)
     };
@@ -404,13 +408,13 @@
     if (q) t = highlight(p.title, q);
     return '<a class="row" href="#/a/' + p.id + '">' + phHTML(p, 'thumb') +
       '<div class="bd">' + (isPB(p) ? '<span class="pbtag">Policy Brief</span>' : '') + '<span class="lbl">' + (catsText(p) || 'Άρθρο') + '</span>' +
-      '<h4>' + t + '</h4><span class="m">' + esc(dShort(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</span></div></a>';
+      '<h4>' + t + '</h4><span class="m">' + esc(dShort(p.date)) + ' · ' + readMins(p) + ' λεπτά ανάγνωση</span></div></a>';
   }
   function heroHTML(p) {
     return '<a class="hero" href="#/a/' + p.id + '">' + phHTML(p, 'full') + '<div class="shade"></div>' +
       '<span class="badge">Νέο</span>' +
       '<div class="txt">' + (p.cat ? '<span class="lbl">' + catsText(p) + '</span>' : '') +
-      '<h2>' + esc(p.title) + '</h2><div class="meta">' + (p.author ? esc(p.author.name) + ' · ' : '') + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά</div></div></a>';
+      '<h2>' + esc(p.title) + '</h2><div class="meta">' + (p.author ? esc(p.author.name) + ' · ' : '') + esc(dLong(p.date)) + ' · ' + readMins(p) + ' λεπτά</div></div></a>';
   }
   function skeleton(n) {
     var s = '';
@@ -851,7 +855,7 @@
       '<div class="art-hero">' + (p.img ? phHTML(p, 'full') : '<div class="ph ' + variant(p.id) + '"></div>') + '<div class="grad"></div></div>' +
       '<article class="art">' + (p.cat ? '<div class="catlinks">' + postCats(p).map(function (id) { return '<a class="lbl" href="#/t/' + id + '">' + esc(catName(id)) + '</a>'; }).join('<i>·</i>') + '</div>' : '') +
       '<h1>' + esc(p.title) + '</h1>' +
-      '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + p.mins + ' λεπτά ανάγνωση</div></div>' +
+      '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + readMins(p) + ' λεπτά ανάγνωση</div></div>' +
       '<div class="body" id="abody"></div>' +
       '<a class="source" href="' + esc(p.link) + '" target="_blank" rel="noopener"><svg class="ic" style="color:var(--royal)"><use href="#i-ext"/></svg><div><b>Δες το στο synergia.org.gr</b>Το άρθρο στην ιστοσελίδα της Synergia</div></a>' +
       (related.length ? '<div class="related"><div class="sect"><h3>Διάβασε επίσης</h3></div>' + related.map(function (x) { return rowHTML(x); }).join('') + '</div>' : '') +
