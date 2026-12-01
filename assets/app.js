@@ -670,34 +670,62 @@
 
 
 
-  /* ================= swipe αριστερά/δεξιά ανάμεσα στις καρτέλες της κάτω μπάρας ================= */
+  /* ================= swipe αριστερά/δεξιά ανάμεσα στις καρτέλες της κάτω μπάρας (ακολουθεί το δάχτυλο) ================= */
   (function () {
     var TABS = ['#/', '#/topics', '#/podcast', '#/events', '#/calendar'];
-    var x0 = 0, y0 = 0, t0 = 0, ok = false;
+    var x0, y0, t0, lx, lt, vx, mode = 0, i0 = -1; /* mode: 0 τίποτα, 1 εκκρεμεί, 2 οριζόντιο, 3 κάθετο */
+    var EASE = 'cubic-bezier(.22,.8,.24,1)';
+    function view() { return $('#view'); }
     function tabIndex() {
       var n = S.route && S.route.name;
       return n === 'home' ? 0 : n === 'topics' ? 1 : n === 'podcast' ? 2 : n === 'events' ? 3 : n === 'calendar' ? 4 : -1;
     }
+    function setX(x, ms, fade) {
+      var v = view(); if (!v) return;
+      v.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE + ', opacity ' + ms + 'ms ' + EASE : 'none';
+      v.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
+      v.style.opacity = fade == null ? '' : String(fade);
+    }
+    function clear() { var v = view(); if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; } }
     document.addEventListener('touchstart', function (e) {
-      ok = false;
-      if (e.touches.length !== 1 || tabIndex() < 0 || $('.sheetbg') || $('.storyfs')) return;
+      mode = 0; i0 = tabIndex();
+      if (e.touches.length !== 1 || i0 < 0 || $('.sheetbg') || $('.storyfs')) return;
       var t = e.target;
-      if (t.closest && t.closest('.chips,.gchips,.rvscroll,.topnav,.tbl,input,textarea,iframe,.player,.calgrid,.hscroll')) return;
-      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
-      if (x0 < 24 || x0 > window.innerWidth - 24) return; /* άφησε τις άκρες για το «πίσω» του συστήματος */
-      ok = true;
+      if (t.closest && t.closest('.chips,.gchips,.rvscroll,.topnav,.tbl,input,textarea,iframe,.player,.hscroll')) return;
+      x0 = lx = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = lt = Date.now(); vx = 0;
+      if (x0 < 20 || x0 > window.innerWidth - 20) return;
+      mode = 1;
     }, { passive: true });
-    document.addEventListener('touchend', function (e) {
-      if (!ok) return; ok = false;
-      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-      if (Date.now() - t0 > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-      var i = tabIndex(), j = i + (dx < 0 ? 1 : -1);
-      if (j < 0 || j >= TABS.length) return;
-      document.body.classList.remove('swl', 'swr'); void document.body.offsetWidth;
-      document.body.classList.add(dx < 0 ? 'swl' : 'swr');
-      location.hash = TABS[j];
-      setTimeout(function () { document.body.classList.remove('swl', 'swr'); }, 400);
-    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (mode === 0 || mode === 3) return;
+      var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0, now = Date.now();
+      if (mode === 1) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dx) > Math.abs(dy) * 1.3) { mode = 2; var v = view(); if (v) v.style.willChange = 'transform'; } else { mode = 3; return; }
+      }
+      e.preventDefault();
+      vx = (t.clientX - lx) / Math.max(1, now - lt); lx = t.clientX; lt = now;
+      var j = i0 + (dx < 0 ? 1 : -1), edge = j < 0 || j >= TABS.length;
+      var x = edge ? dx * 0.25 : dx;
+      setX(x, 0, 1 - Math.min(Math.abs(x) / window.innerWidth, 1) * 0.25);
+    }, { passive: false });
+    function end() {
+      if (mode !== 2) { mode = 0; return; }
+      mode = 0;
+      var dx = lx - x0, W = window.innerWidth, dir = dx < 0 ? 1 : -1, j = i0 + dir;
+      var go = j >= 0 && j < TABS.length && (Math.abs(dx) > W * 0.28 || (Math.abs(vx) > 0.45 && Math.abs(dx) > 30 && (vx < 0) === (dx < 0)));
+      if (!go) { setX(0, 260, 1); setTimeout(clear, 280); return; }
+      setX(-dir * W, 180, 0.4);
+      setTimeout(function () {
+        location.hash = TABS[j];
+        setTimeout(function () {
+          setX(dir * W * 0.35, 0, 0.4);
+          requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 280, 1); setTimeout(clear, 300); }); });
+        }, 0);
+      }, 170);
+    }
+    document.addEventListener('touchend', end, { passive: true });
+    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220, 1); setTimeout(clear, 240); } mode = 0; }, { passive: true });
   })();
 
   /* ================= Το βιβλίο μας ================= */
