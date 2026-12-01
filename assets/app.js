@@ -671,52 +671,41 @@
 
 
 
-  /* ================= swipe ανάμεσα στις καρτέλες: η σελίδα φεύγει σαν φύλλο και από κάτω φαίνεται η επόμενη ================= */
+  /* ================= swipe ανάμεσα στις καρτέλες (ελαφρύ: μόνο transform, με requestAnimationFrame) ================= */
   (function () {
     var TABS = ['#/', '#/topics', '#/podcast', '#/events', '#/calendar'];
     var NAMES = ['Κεντρική', 'Θεματικές', 'Podcast', 'Εκδηλώσεις', 'Ημερολόγιο'];
-    var x0, y0, t0, lx, lt, vx, mode = 0, i0 = -1, peek = null, peekJ = -1;
-    var EASE = 'cubic-bezier(.22,.8,.24,1)';
-    function view() { return $('#view'); }
+    var x0, y0, lx, lt, vx, mode = 0, i0 = -1, raf = 0, curX = 0, V = null, H = null, peek = null, peekJ = -1, busy = false;
+    var EASE = 'cubic-bezier(.25,.9,.3,1)';
     function tabIndex() {
       var n = S.route && S.route.name;
       return n === 'home' ? 0 : n === 'topics' ? 1 : n === 'podcast' ? 2 : n === 'events' ? 3 : n === 'calendar' ? 4 : -1;
     }
-    function makePeek(j) {
-      if (peek && peekJ === j) return;
-      if (peek) peek.remove();
+    function apply(x, ms) {
+      var tr = ms ? 'transform ' + ms + 'ms ' + EASE : 'none';
+      V.style.transition = tr; V.style.transform = 'translate3d(' + x + 'px,0,0)';
+      if (H) { H.style.transition = tr; H.style.transform = 'translate3d(' + (-x) + 'px,0,0)'; }
+    }
+    function showPeek(j) {
+      if (peekJ === j) return;
       peekJ = j;
+      if (!peek) { peek = document.createElement('div'); peek.className = 'swpeek'; document.body.appendChild(peek); }
       var a = document.querySelector('.nav a[data-tab]:nth-child(' + (j + 1) + ') svg');
-      peek = document.createElement('div'); peek.className = 'swpeek';
-      peek.innerHTML = '<div class="swp-in"><span class="swp-ic">' + (a ? a.outerHTML : '') + '</span><span class="lbl">Synergia</span><h2>' + NAMES[j] + '</h2>' +
-        '<div class="swp-card"></div><div class="swp-row"><i></i><b></b></div><div class="swp-row"><i></i><b></b></div><div class="swp-row"><i></i><b></b></div></div>';
-      document.body.appendChild(peek);
+      peek.innerHTML = '<span class="swp-ic">' + (a ? a.outerHTML : '') + '</span><b>' + NAMES[j] + '</b>';
+      peek.style.display = '';
     }
-    function dropPeek() { if (peek) { peek.remove(); peek = null; peekJ = -1; } }
-    function setX(x, ms, dir) {
-      var v = view(); if (!v) return;
-      var W = window.innerWidth, p = Math.min(Math.abs(x) / W, 1);
-      var tr = ms ? 'transform ' + ms + 'ms ' + EASE + ', box-shadow ' + ms + 'ms ' + EASE : 'none';
-      v.style.transition = tr;
-      v.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
-      var h = v.querySelector('.apphead');
-      if (h) { h.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE : 'none'; h.style.transform = x ? 'translate3d(' + (-x) + 'px,0,0)' : ''; }
-      if (peek && dir) {
-        peek.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE + ', opacity ' + ms + 'ms ' + EASE : 'none';
-        peek.style.transform = 'translate3d(' + (dir * W * 0.22 * (1 - p)) + 'px,0,0) scale(' + (0.96 + 0.04 * p) + ')';
-        peek.style.opacity = String(0.75 + 0.25 * p);
-      }
-    }
-    function clear() {
-      var v = view(); if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; var h = v.querySelector('.apphead'); if (h) { h.style.transition = ''; h.style.transform = ''; } }
-      document.body.classList.remove('swiping');
+    function hidePeek() { if (peek) peek.style.display = 'none'; peekJ = -1; }
+    function reset() {
+      if (V) { V.style.transition = ''; V.style.transform = ''; }
+      if (H) { H.style.transition = ''; H.style.transform = ''; }
+      document.body.classList.remove('swiping'); hidePeek(); V = H = null; busy = false;
     }
     document.addEventListener('touchstart', function (e) {
-      mode = 0; i0 = tabIndex();
-      if (e.touches.length !== 1 || i0 < 0 || $('.sheetbg') || $('.storyfs')) return;
+      mode = 0;
+      if (busy || e.touches.length !== 1 || (i0 = tabIndex()) < 0 || $('.sheetbg') || $('.storyfs')) return;
       var t = e.target;
       if (t.closest && t.closest('.chips,.gchips,.rvscroll,.topnav,.tbl,input,textarea,iframe,.player,.hscroll')) return;
-      x0 = lx = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = lt = Date.now(); vx = 0;
+      x0 = lx = e.touches[0].clientX; y0 = e.touches[0].clientY; lt = Date.now(); vx = 0;
       if (x0 < 20 || x0 > window.innerWidth - 20) return;
       mode = 1;
     }, { passive: true });
@@ -724,37 +713,41 @@
       if (mode === 0 || mode === 3) return;
       var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0, now = Date.now();
       if (mode === 1) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dx) > Math.abs(dy) * 1.3) { mode = 2; document.body.classList.add('swiping'); var v = view(); if (v) v.style.willChange = 'transform'; } else { mode = 3; return; }
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy) * 1.2) { mode = 3; return; }
+        mode = 2; V = $('#view'); H = V && V.querySelector('.apphead');
+        if (!V) { mode = 0; return; }
+        document.body.classList.add('swiping');
       }
       e.preventDefault();
-      vx = (t.clientX - lx) / Math.max(1, now - lt); lx = t.clientX; lt = now;
-      var dir = dx < 0 ? 1 : -1, j = i0 + dir, edge = j < 0 || j >= TABS.length;
-      if (edge) { dropPeek(); setX(dx * 0.25, 0); return; }
-      makePeek(j);
-      setX(dx, 0, dir);
+      vx = vx * 0.6 + 0.4 * (t.clientX - lx) / Math.max(1, now - lt); lx = t.clientX; lt = now;
+      var j = i0 + (dx < 0 ? 1 : -1), edge = j < 0 || j >= TABS.length;
+      if (edge) { hidePeek(); curX = dx * 0.2; } else { showPeek(j); curX = dx; }
+      if (!raf) raf = requestAnimationFrame(function () { raf = 0; if (V) apply(curX, 0); });
     }, { passive: false });
     function end() {
       if (mode !== 2) { mode = 0; return; }
-      mode = 0;
+      mode = 0; busy = true;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       var dx = lx - x0, W = window.innerWidth, dir = dx < 0 ? 1 : -1, j = i0 + dir;
-      var go = j >= 0 && j < TABS.length && (Math.abs(dx) > W * 0.28 || (Math.abs(vx) > 0.45 && Math.abs(dx) > 30 && (vx < 0) === (dx < 0)));
-      if (!go) { setX(0, 260, peek ? dir : 0); setTimeout(function () { dropPeek(); clear(); }, 280); return; }
-      setX(-dir * W, 220, dir);
+      var go = j >= 0 && j < TABS.length && (Math.abs(dx) > W * 0.25 || (Math.abs(vx) > 0.35 && Math.abs(dx) > 30 && (vx < 0) === (dx < 0)));
+      if (!go) { apply(0, 220); setTimeout(reset, 230); return; }
+      var dur = Math.max(140, Math.min(240, (W - Math.abs(dx)) / Math.max(Math.abs(vx), 1.2)));
+      apply(-dir * W, dur);
       setTimeout(function () {
-        var v = view(); if (v) { v.style.transition = 'none'; v.style.opacity = '0'; }
+        V.style.transition = 'none'; if (H) H.style.transition = 'none';
         location.hash = TABS[j];
-        clear();
-        requestAnimationFrame(function () {
-          var v2 = view(); if (!v2) return;
-          v2.style.transition = 'opacity 200ms ' + EASE; v2.style.opacity = '1';
-          if (peek) { peek.style.transition = 'opacity 200ms ' + EASE; peek.style.opacity = '0'; }
-          setTimeout(function () { dropPeek(); v2.style.transition = ''; v2.style.opacity = ''; }, 220);
-        });
-      }, 215);
+        V = $('#view'); H = V && V.querySelector('.apphead');
+        if (!V) { reset(); return; }
+        apply(dir * W * 0.25, 0);
+        void V.offsetWidth;
+        hidePeek();
+        apply(0, 220);
+        setTimeout(reset, 230);
+      }, dur);
     }
     document.addEventListener('touchend', end, { passive: true });
-    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220, 0); setTimeout(function () { dropPeek(); clear(); }, 240); } mode = 0; }, { passive: true });
+    document.addEventListener('touchcancel', function () { if (mode === 2 && V) { busy = true; apply(0, 200); setTimeout(reset, 210); } mode = 0; }, { passive: true });
   })();
 
   /* ================= Το βιβλίο μας ================= */
