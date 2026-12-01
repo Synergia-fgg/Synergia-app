@@ -571,17 +571,18 @@
     return out;
   }
   function loadMembers() {
-    if (S.memLoading) return; S.memLoading = true;
+    if (S.memLoading) return; S.memLoading = true; var changed = false;
     Promise.all(GROUPS.map(function (g) {
       return fetch(CFG.wp + '/pages/' + g.page + '?_fields=content').then(function (r) { return r.json(); })
         .then(function (j) { return parseMembers(j && j.content && j.content.rendered); }).catch(function () { return null; });
     })).then(function (res) {
       if (res.some(function (x) { return x && x.length; })) {
         var m = {}; GROUPS.forEach(function (g, i) { m[g.id] = res[i] || (S.members && S.members[g.id]) || []; });
+        var changed = JSON.stringify(m) !== JSON.stringify(S.members);
         S.members = m; store('syn_members', { t: Date.now(), m: m });
-      } else S.memErr = true;
+      } else if (!S.members) { S.memErr = true; changed = true; }
       S.memLoading = false;
-      if (S.route && S.route.name === 'about') rerenderSoft();
+      if (changed && S.route && S.route.name === 'about') rerenderSoft();
     });
   }
   function memImg(src, w) {
@@ -611,8 +612,8 @@
     return (m ? m[0] : t.slice(0, 300)).trim();
   }
   V.about = function (el) {
-    if (!S.members) { var c = load('syn_members'); if (c && c.m) { S.members = c.m; if (Date.now() - c.t > 864e5 && !S.memTried) { S.memTried = true; loadMembers(); } } }
-    if (!S.members && !S.memTried) { S.memTried = true; loadMembers(); }
+    if (!S.members) { var c = load('syn_members'); if (c && c.m) S.members = c.m; }
+    if (!S.memTried) { S.memTried = true; loadMembers(); }
     if (!S.purpose) S.purpose = load('syn_purpose') || '';
     if (!S.purpose && !S.maniTried) { S.maniTried = true; loadManifesto(); }
     var q = S.memQ || '', qf = fold(q).trim();
@@ -640,6 +641,9 @@
     });
     document.title = 'Ποιοι είμαστε · Synergia';
   };
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && S.route && S.route.name === 'about') loadMembers();
+  });
   function showMember(gi, i) {
     var g = GROUPS[gi], m = S.members && S.members[g.id] && S.members[g.id][i]; if (!m) return;
     var arts = memberArticles(m.name);
