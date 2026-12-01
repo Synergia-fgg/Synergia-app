@@ -671,29 +671,45 @@
 
 
 
-  /* ================= swipe αριστερά/δεξιά ανάμεσα στις καρτέλες της κάτω μπάρας (ακολουθεί το δάχτυλο) ================= */
+  /* ================= swipe ανάμεσα στις καρτέλες: η σελίδα φεύγει σαν φύλλο και από κάτω φαίνεται η επόμενη ================= */
   (function () {
     var TABS = ['#/', '#/topics', '#/podcast', '#/events', '#/calendar'];
-    var x0, y0, t0, lx, lt, vx, mode = 0, i0 = -1; /* mode: 0 τίποτα, 1 εκκρεμεί, 2 οριζόντιο, 3 κάθετο */
+    var NAMES = ['Κεντρική', 'Θεματικές', 'Podcast', 'Εκδηλώσεις', 'Ημερολόγιο'];
+    var x0, y0, t0, lx, lt, vx, mode = 0, i0 = -1, peek = null, peekJ = -1;
     var EASE = 'cubic-bezier(.22,.8,.24,1)';
     function view() { return $('#view'); }
     function tabIndex() {
       var n = S.route && S.route.name;
       return n === 'home' ? 0 : n === 'topics' ? 1 : n === 'podcast' ? 2 : n === 'events' ? 3 : n === 'calendar' ? 4 : -1;
     }
-    function setX(x, ms) {
+    function makePeek(j) {
+      if (peek && peekJ === j) return;
+      if (peek) peek.remove();
+      peekJ = j;
+      var a = document.querySelector('.nav a[data-tab]:nth-child(' + (j + 1) + ') svg');
+      peek = document.createElement('div'); peek.className = 'swpeek';
+      peek.innerHTML = '<div class="swp-in"><span class="swp-ic">' + (a ? a.outerHTML : '') + '</span><span class="lbl">Synergia</span><h2>' + NAMES[j] + '</h2>' +
+        '<div class="swp-card"></div><div class="swp-row"><i></i><b></b></div><div class="swp-row"><i></i><b></b></div><div class="swp-row"><i></i><b></b></div></div>';
+      document.body.appendChild(peek);
+    }
+    function dropPeek() { if (peek) { peek.remove(); peek = null; peekJ = -1; } }
+    function setX(x, ms, dir) {
       var v = view(); if (!v) return;
-      var tr = ms ? 'transform ' + ms + 'ms ' + EASE : 'none';
+      var W = window.innerWidth, p = Math.min(Math.abs(x) / W, 1);
+      var tr = ms ? 'transform ' + ms + 'ms ' + EASE + ', box-shadow ' + ms + 'ms ' + EASE : 'none';
       v.style.transition = tr;
       v.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
-      /* η πάνω μπάρα μένει ακίνητη: μετακινείται αντίθετα όσο και η σελίδα */
       var h = v.querySelector('.apphead');
-      if (h) { h.style.transition = tr; h.style.transform = x ? 'translate3d(' + (-x) + 'px,0,0)' : ''; }
+      if (h) { h.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE : 'none'; h.style.transform = x ? 'translate3d(' + (-x) + 'px,0,0)' : ''; }
+      if (peek && dir) {
+        peek.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE + ', opacity ' + ms + 'ms ' + EASE : 'none';
+        peek.style.transform = 'translate3d(' + (dir * W * 0.3 * (1 - p)) + 'px,0,0) scale(' + (0.96 + 0.04 * p) + ')';
+        peek.style.opacity = String(0.35 + 0.65 * p);
+      }
     }
     function clear() {
-      var v = view(); if (!v) return;
-      v.style.transition = ''; v.style.transform = ''; v.style.willChange = '';
-      var h = v.querySelector('.apphead'); if (h) { h.style.transition = ''; h.style.transform = ''; }
+      var v = view(); if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; var h = v.querySelector('.apphead'); if (h) { h.style.transition = ''; h.style.transform = ''; } }
+      document.body.classList.remove('swiping');
     }
     document.addEventListener('touchstart', function (e) {
       mode = 0; i0 = tabIndex();
@@ -709,31 +725,36 @@
       var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0, now = Date.now();
       if (mode === 1) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dx) > Math.abs(dy) * 1.3) { mode = 2; var v = view(); if (v) v.style.willChange = 'transform'; } else { mode = 3; return; }
+        if (Math.abs(dx) > Math.abs(dy) * 1.3) { mode = 2; document.body.classList.add('swiping'); var v = view(); if (v) v.style.willChange = 'transform'; } else { mode = 3; return; }
       }
       e.preventDefault();
       vx = (t.clientX - lx) / Math.max(1, now - lt); lx = t.clientX; lt = now;
-      var j = i0 + (dx < 0 ? 1 : -1), edge = j < 0 || j >= TABS.length;
-      var x = edge ? dx * 0.25 : dx;
-      setX(x, 0);
+      var dir = dx < 0 ? 1 : -1, j = i0 + dir, edge = j < 0 || j >= TABS.length;
+      if (edge) { dropPeek(); setX(dx * 0.25, 0); return; }
+      makePeek(j);
+      setX(dx, 0, dir);
     }, { passive: false });
     function end() {
       if (mode !== 2) { mode = 0; return; }
       mode = 0;
       var dx = lx - x0, W = window.innerWidth, dir = dx < 0 ? 1 : -1, j = i0 + dir;
       var go = j >= 0 && j < TABS.length && (Math.abs(dx) > W * 0.28 || (Math.abs(vx) > 0.45 && Math.abs(dx) > 30 && (vx < 0) === (dx < 0)));
-      if (!go) { setX(0, 260); setTimeout(clear, 280); return; }
-      setX(-dir * W, 180);
+      if (!go) { setX(0, 260, peek ? dir : 0); setTimeout(function () { dropPeek(); clear(); }, 280); return; }
+      setX(-dir * W, 220, dir);
       setTimeout(function () {
+        var v = view(); if (v) { v.style.transition = 'none'; v.style.opacity = '0'; }
         location.hash = TABS[j];
-        setTimeout(function () {
-          setX(dir * W, 0);
-          requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 260); setTimeout(clear, 280); }); });
-        }, 0);
-      }, 170);
+        clear();
+        requestAnimationFrame(function () {
+          var v2 = view(); if (!v2) return;
+          v2.style.transition = 'opacity 200ms ' + EASE; v2.style.opacity = '1';
+          if (peek) { peek.style.transition = 'opacity 200ms ' + EASE; peek.style.opacity = '0'; }
+          setTimeout(function () { dropPeek(); v2.style.transition = ''; v2.style.opacity = ''; }, 220);
+        });
+      }, 215);
     }
     document.addEventListener('touchend', end, { passive: true });
-    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220); setTimeout(clear, 240); } mode = 0; }, { passive: true });
+    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220, 0); setTimeout(function () { dropPeek(); clear(); }, 240); } mode = 0; }, { passive: true });
   })();
 
   /* ================= Το βιβλίο μας ================= */
