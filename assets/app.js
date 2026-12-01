@@ -671,6 +671,22 @@
 
 
 
+
+  /* η πάνω μπάρα ζει έξω από τη σελίδα (#hdr), ώστε να μένει ακίνητη στο slide */
+  (function () {
+    var vw = document.getElementById('view'), hs = document.getElementById('hdr');
+    if (!vw || !hs || !window.MutationObserver) return;
+    function hoist() {
+      var h = null, c = vw.firstElementChild;
+      while (c) { if (c.classList && c.classList.contains('apphead')) { h = c; break; } c = c.nextElementSibling; }
+      if (!h) return;
+      hs.innerHTML = ''; hs.appendChild(h);
+      var o = vw.querySelectorAll(':scope > .apphead'); for (var i = 0; i < o.length; i++) o[i].remove();
+      setHeadH();
+    }
+    new MutationObserver(hoist).observe(vw, { childList: true });
+  })();
+
   /* ================= swipe ανάμεσα στις καρτέλες (ελαφρύ: μόνο transform, με requestAnimationFrame) ================= */
   (function () {
     var TABS = ['#/', '#/topics', '#/podcast', '#/events', '#/calendar'];
@@ -1575,6 +1591,7 @@
     if (homeObs) { homeObs.disconnect(); homeObs = null; }
     V.search.rerun = null;
     var y = keepScroll ? window.scrollY : (S.scroll[prevKey] || 0);
+    var hs = $('#hdr'); if (hs) hs.innerHTML = '';
     V[r.name](el, r.arg);
     if (r.name === 'article') { y = keepScroll ? window.scrollY : 0; }
     if (r.name === 'home' && y > 0) { while (homeShown < homeList().length && document.body.scrollHeight < y + innerHeight * 2) renderHomeList(false); }
