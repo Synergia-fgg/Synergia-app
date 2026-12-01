@@ -765,3 +765,7 @@ html[data-theme=dark] .book-acts .btn{color:#071d36}
 .rv figcaption small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 html[data-theme=dark] .rv figcaption b{color:#fff}
 .rvscroll{scroll-padding-left:var(--pad);scroll-padding-right:var(--pad)}
+/* κάτω μπάρα μόνο στην κεντρική */
+body.nonav .nav{display:none}
+body.nonav .view{padding-bottom:calc(32px + var(--safe-b))}
+body.nonav .toast{bottom:calc(24px + var(--safe-b))}
