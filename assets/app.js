@@ -680,13 +680,20 @@
       var n = S.route && S.route.name;
       return n === 'home' ? 0 : n === 'topics' ? 1 : n === 'podcast' ? 2 : n === 'events' ? 3 : n === 'calendar' ? 4 : -1;
     }
-    function setX(x, ms, fade) {
+    function setX(x, ms) {
       var v = view(); if (!v) return;
-      v.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE + ', opacity ' + ms + 'ms ' + EASE : 'none';
+      var tr = ms ? 'transform ' + ms + 'ms ' + EASE : 'none';
+      v.style.transition = tr;
       v.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
-      v.style.opacity = fade == null ? '' : String(fade);
+      /* η πάνω μπάρα μένει ακίνητη: μετακινείται αντίθετα όσο και η σελίδα */
+      var h = v.querySelector('.apphead');
+      if (h) { h.style.transition = tr; h.style.transform = x ? 'translate3d(' + (-x) + 'px,0,0)' : ''; }
     }
-    function clear() { var v = view(); if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; } }
+    function clear() {
+      var v = view(); if (!v) return;
+      v.style.transition = ''; v.style.transform = ''; v.style.willChange = '';
+      var h = v.querySelector('.apphead'); if (h) { h.style.transition = ''; h.style.transform = ''; }
+    }
     document.addEventListener('touchstart', function (e) {
       mode = 0; i0 = tabIndex();
       if (e.touches.length !== 1 || i0 < 0 || $('.sheetbg') || $('.storyfs')) return;
@@ -707,25 +714,25 @@
       vx = (t.clientX - lx) / Math.max(1, now - lt); lx = t.clientX; lt = now;
       var j = i0 + (dx < 0 ? 1 : -1), edge = j < 0 || j >= TABS.length;
       var x = edge ? dx * 0.25 : dx;
-      setX(x, 0, 1 - Math.min(Math.abs(x) / window.innerWidth, 1) * 0.25);
+      setX(x, 0);
     }, { passive: false });
     function end() {
       if (mode !== 2) { mode = 0; return; }
       mode = 0;
       var dx = lx - x0, W = window.innerWidth, dir = dx < 0 ? 1 : -1, j = i0 + dir;
       var go = j >= 0 && j < TABS.length && (Math.abs(dx) > W * 0.28 || (Math.abs(vx) > 0.45 && Math.abs(dx) > 30 && (vx < 0) === (dx < 0)));
-      if (!go) { setX(0, 260, 1); setTimeout(clear, 280); return; }
-      setX(-dir * W, 180, 0.4);
+      if (!go) { setX(0, 260); setTimeout(clear, 280); return; }
+      setX(-dir * W, 180);
       setTimeout(function () {
         location.hash = TABS[j];
         setTimeout(function () {
-          setX(dir * W * 0.35, 0, 0.4);
-          requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 280, 1); setTimeout(clear, 300); }); });
+          setX(dir * W, 0);
+          requestAnimationFrame(function () { requestAnimationFrame(function () { setX(0, 260); setTimeout(clear, 280); }); });
         }, 0);
       }, 170);
     }
     document.addEventListener('touchend', end, { passive: true });
-    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220, 1); setTimeout(clear, 240); } mode = 0; }, { passive: true });
+    document.addEventListener('touchcancel', function () { if (mode === 2) { setX(0, 220); setTimeout(clear, 240); } mode = 0; }, { passive: true });
   })();
 
   /* ================= Το βιβλίο μας ================= */
