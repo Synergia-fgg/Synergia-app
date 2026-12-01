@@ -1553,7 +1553,7 @@
     if (prev && !keepScroll) S.scroll[prevKey] = window.scrollY;
     S.route = r; prevKey = location.hash || '#/';
     document.body.classList.toggle('reading', r.name === 'article');
-    document.body.classList.toggle('nonav', r.name !== 'home');
+    document.body.classList.toggle('nonav', !/^(home|topics|podcast|events|calendar)$/.test(r.name));
     el.classList.toggle('noNav', r.name === 'article');
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === r.tab); });
     if (r.name !== 'article') document.title = 'Synergia';
