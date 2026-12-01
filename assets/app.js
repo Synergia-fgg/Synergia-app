@@ -533,6 +533,7 @@
   /* ================= μπάρα πλοήγησης πάνω ================= */
   function topNavHTML() {
     var n = S.route ? S.route.name : 'home';
+    if (/^(topics|podcast|events|calendar)$/.test(n)) n = 'home';
     var it = [['#/', 'home', 'Κεντρική'], ['#/purpose', 'purpose', 'Σκοπός'], ['#/manifesto', 'manifesto', 'Ιδρυτική<span class="full"> Διακήρυξη</span>'], ['#/about', 'about', 'Ποιοι είμαστε']];
     return '<nav class="topnav">' + it.map(function (x) { return '<a href="' + x[0] + '" class="' + (n === x[1] ? 'on' : '') + '">' + x[2] + '</a>'; }).join('') +
       '<a class="join" href="' + CFG.site + '/join-the-team/" target="_blank" rel="noopener">Γίνε μέλος</a></nav>';
