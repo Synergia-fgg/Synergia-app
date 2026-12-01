@@ -769,3 +769,8 @@ html[data-theme=dark] .rv figcaption b{color:#fff}
 body.nonav .nav{display:none}
 body.nonav .view{padding-bottom:calc(32px + var(--safe-b))}
 body.nonav .toast{bottom:calc(24px + var(--safe-b))}
+/* swipe ανάμεσα στις καρτέλες */
+@keyframes swl{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes swr{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+body.swl #view{animation:swl .28s ease-out}
+body.swr #view{animation:swr .28s ease-out}

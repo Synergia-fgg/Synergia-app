@@ -669,6 +669,37 @@
   });
 
 
+
+  /* ================= swipe αριστερά/δεξιά ανάμεσα στις καρτέλες της κάτω μπάρας ================= */
+  (function () {
+    var TABS = ['#/', '#/topics', '#/podcast', '#/events', '#/calendar'];
+    var x0 = 0, y0 = 0, t0 = 0, ok = false;
+    function tabIndex() {
+      var n = S.route && S.route.name;
+      return n === 'home' ? 0 : n === 'topics' ? 1 : n === 'podcast' ? 2 : n === 'events' ? 3 : n === 'calendar' ? 4 : -1;
+    }
+    document.addEventListener('touchstart', function (e) {
+      ok = false;
+      if (e.touches.length !== 1 || tabIndex() < 0 || $('.sheetbg') || $('.storyfs')) return;
+      var t = e.target;
+      if (t.closest && t.closest('.chips,.gchips,.rvscroll,.topnav,.tbl,input,textarea,iframe,.player,.calgrid,.hscroll')) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      if (x0 < 24 || x0 > window.innerWidth - 24) return; /* άφησε τις άκρες για το «πίσω» του συστήματος */
+      ok = true;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!ok) return; ok = false;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Date.now() - t0 > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+      var i = tabIndex(), j = i + (dx < 0 ? 1 : -1);
+      if (j < 0 || j >= TABS.length) return;
+      document.body.classList.remove('swl', 'swr'); void document.body.offsetWidth;
+      document.body.classList.add(dx < 0 ? 'swl' : 'swr');
+      location.hash = TABS[j];
+      setTimeout(function () { document.body.classList.remove('swl', 'swr'); }, 400);
+    }, { passive: true });
+  })();
+
   /* ================= Το βιβλίο μας ================= */
   var BOOK = {
     title: 'Προτάσεις Διακυβέρνησης για την Ελλάδα του Μέλλοντος',
