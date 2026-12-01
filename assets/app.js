@@ -703,8 +703,8 @@
       if (h) { h.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE : 'none'; h.style.transform = x ? 'translate3d(' + (-x) + 'px,0,0)' : ''; }
       if (peek && dir) {
         peek.style.transition = ms ? 'transform ' + ms + 'ms ' + EASE + ', opacity ' + ms + 'ms ' + EASE : 'none';
-        peek.style.transform = 'translate3d(' + (dir * W * 0.3 * (1 - p)) + 'px,0,0) scale(' + (0.96 + 0.04 * p) + ')';
-        peek.style.opacity = String(0.35 + 0.65 * p);
+        peek.style.transform = 'translate3d(' + (dir * W * 0.22 * (1 - p)) + 'px,0,0) scale(' + (0.96 + 0.04 * p) + ')';
+        peek.style.opacity = String(0.75 + 0.25 * p);
       }
     }
     function clear() {

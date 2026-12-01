@@ -782,7 +782,7 @@ body.swiping .nav{z-index:40}
 .swp-ic svg{width:22px;height:22px}
 .swpeek .lbl{display:block}
 .swpeek h2{font:600 30px/1.1 var(--serif);letter-spacing:-.02em;color:var(--ink);margin:6px 0 18px}
-.swp-card{height:170px;border-radius:22px;background:linear-gradient(140deg,#0b2a4a,#071d36);opacity:.9;margin-bottom:18px}
+.swp-card{height:170px;border-radius:22px;background:linear-gradient(140deg,#0b2a4a,#071d36);margin-bottom:18px}
 .swp-row{display:flex;gap:14px;align-items:center;margin-bottom:16px}
 .swp-row i{width:84px;height:84px;border-radius:22px;background:var(--line);flex:none}
 .swp-row b{flex:1;height:14px;border-radius:7px;background:var(--line);box-shadow:0 24px 0 -2px var(--line)}
