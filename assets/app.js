@@ -374,15 +374,24 @@
 
   /* ================= feed (events + podcast) ================= */
   var feedPromise = null;
-  function loadFeed() {
+  var feedAt = 0;
+  function loadFeed(force) {
+    if (force && feedPromise && Date.now() - feedAt > 60000) feedPromise = null;
     if (feedPromise) return feedPromise;
+    feedAt = Date.now();
     feedPromise = fetch(CFG.api, { credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { if (!j || !j.ok) throw new Error('bad'); S.feed = j; store('syn_feed', j); })
-      .catch(function () { /* fallback */ })
-      .then(function () { S.feedTried = true; if (S.route && /^(home|podcast|events|calendar)$/.test(S.route.name)) rerenderSoft(); });
+      .then(function (j) {
+        if (!j || !j.ok) throw new Error('bad');
+        var a = JSON.stringify({ e: j.events, c: j.calendar, p: j.podcast }), b = S.feed ? JSON.stringify({ e: S.feed.events, c: S.feed.calendar, p: S.feed.podcast }) : '';
+        S.feed = j; store('syn_feed', j); return a !== b;
+      })
+      .catch(function () { return !S.feedTried; })
+      .then(function (changed) { var first = !S.feedTried; S.feedTried = true; if ((changed || first) && S.route && /^(home|podcast|events|calendar)$/.test(S.route.name)) rerenderSoft(); });
     return feedPromise;
   }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') loadFeed(true); });
+  window.addEventListener('hashchange', function () { if (/^#\/(events|calendar|podcast)?$/.test(location.hash) || location.hash === '') loadFeed(true); });
   function upcomingEvents() {
     var today = new Date(); today.setHours(0, 0, 0, 0);
     return ((S.feed && S.feed.events) || []).filter(function (e) {
@@ -1195,7 +1204,7 @@
         '" data-act="calday" data-d="' + ds + '"><span>' + d + '</span>' + (has ? '<i></i>' : '') + '</button>';
     }
     var monthKey = y + '-' + ('0' + (mo + 1)).slice(-2);
-    var list = evs.filter(function (e) { return S.calDay ? e.date === S.calDay : e.date.slice(0, 7) === monthKey; });
+    var list = evs.filter(function (e) { return S.calDay ? e.date === S.calDay : (e.date.slice(0, 7) === monthKey && e.date >= todayS); });
     var upcoming = evs.filter(function (e) { return e.date >= todayS; });
     var waiting = !S.feed && !S.feedTried;
     el.innerHTML = headerHTML() +
