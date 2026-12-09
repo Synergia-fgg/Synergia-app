@@ -20,8 +20,9 @@ a{color:var(--royal)}
 .wrap{width:100%;max-width:800px;margin:0 auto;padding:0 24px}
 .top{position:relative;z-index:3;background:#fff;border-bottom:1px solid rgba(15,23,42,.06)}
 .top-in{position:relative;height:64px;display:flex;align-items:center;justify-content:flex-end}
-.brand{position:absolute;left:24px;top:0;width:96px;height:105px;display:block;overflow:hidden;background:var(--navy);box-shadow:0 12px 26px rgba(14,27,69,.3)}
-.brand img{display:block;width:100%;height:100%;object-fit:cover}
+.brand{position:absolute;left:24px;top:0;width:96px;height:105px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 10px 13px;background:var(--navy);color:#fff;text-decoration:none;box-shadow:0 12px 26px rgba(14,27,69,.3)}
+.brand b{font:700 12px/1 var(--sans);letter-spacing:.04em;white-space:nowrap}
+.brand i{margin-top:4px;font:italic 400 9.5px/1.25 var(--serif);opacity:.9;white-space:nowrap}
 .top-link{font:700 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#111;text-decoration:none}
 .hero{position:relative;overflow:hidden;color:#fff;background:linear-gradient(135deg,var(--navy-deep) 0%,var(--navy) 62%,#223A72 100%)}
 .hero-in{position:relative;padding:88px 24px 120px}
@@ -69,7 +70,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
 .foot i{margin-left:10px;font:italic 400 14px/1 var(--serif)}
 .foot a{color:rgba(255,255,255,.85);text-decoration:none;margin-left:18px}
 @media (max-width:640px){
-.wrap{padding:0 16px}.top-in{height:56px}.brand{left:16px;width:72px;height:79px}
+.wrap{padding:0 16px}.top-in{height:56px}.brand{left:16px;width:72px;height:79px;padding:0 0 11px;align-items:center}.brand b{font-size:10px;letter-spacing:.03em}.brand i{display:none}
 .hero-in{padding:52px 16px 84px}h1{font-size:28px}.meta{margin-top:16px;gap:6px 18px}.meta li{font-size:14px}
 .card{margin-top:-60px;padding:28px 20px 30px}.grid{grid-template-columns:1fr;gap:18px}
 .actions{flex-direction:column;align-items:stretch;text-align:center}.btn{width:100%}.state-actions .btn{width:auto}.foot-in{padding:22px 16px}
@@ -78,7 +79,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
 /* ── Θέμα gala (Christmas event) ── */
 .gala{--gold:#D4B06A;--gold-hi:#F3DFA6;--gold-lo:#9C7533;--night:#05070D;--cream:#EDE6D6;--dim:#A9A39A;--gline:rgba(212,176,106,.38);--deco:"Cinzel","GFS Didot",Georgia,serif;--script:"Great Vibes","GFS Didot",cursive;background:var(--night);color:var(--cream)}
 .gala .top{background:var(--night);border-bottom-color:rgba(212,176,106,.18)}
-.gala .brand{background:var(--navy);box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 0 1px rgba(212,176,106,.55)}
+.gala .brand{background:#000;box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 0 1px rgba(212,176,106,.35)}
 .gala .top-link{color:var(--gold)}
 .gala .hero{background:radial-gradient(ellipse 70% 60% at 50% 18%,#16213E 0%,#0A1022 45%,var(--night) 100%);text-align:center}
 .gala .arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -123,7 +124,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
 </head>
 <body>
 <header class="top"><div class="wrap top-in">
-  <a class="brand" href="https://www.synergia.org.gr" target="_blank" rel="noopener" aria-label="Synergia"><img src="https://www.synergia.org.gr/wp-content/uploads/2024/11/SYNERGIA-1-1-1.png" alt="Synergia"></a>
+  <a class="brand" href="https://www.synergia.org.gr" target="_blank" rel="noopener"><b>SYNERGIA</b><i>for good governance</i></a>
   <a class="top-link" href="https://www.synergia.org.gr" target="_blank" rel="noopener">synergia.org.gr</a>
 </div></header>
 <section class="hero"><div class="wrap hero-in">
