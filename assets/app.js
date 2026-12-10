@@ -267,6 +267,13 @@
       author: findByline(excerpt + '\n' + text.slice(0, 600)) || findByline(text.slice(-700)),
       pubNote: pubNote(excerpt)
     };
+    /* ημερομηνία πρώτης δημοσίευσης (π.χ. «Ελεύθερος Τύπος … στις 04/12/2026») αντί για την ημερομηνία ανεβάσματος */
+    p.upDate = raw.date;
+    var pd = /(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{4})/.exec(p.pubNote || '');
+    if (pd) {
+      var dd = +pd[1], mm = +pd[2], yy = +pd[3];
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yy > 2000) p.date = yy + '-' + ('0' + mm).slice(-2) + '-' + ('0' + dd).slice(-2) + 'T12:00:00';
+    }
     p.key = fold(p.title + ' ' + p.excerpt + ' ' + p.text);
     return p;
   }
@@ -279,7 +286,7 @@
       if (S.byId[raw.id]) return;
       var p = normPost(raw); S.byId[p.id] = p; S.posts.push(p);
     });
-    S.posts.sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    S.posts.sort(function (a, b) { return new Date(b.upDate || b.date) - new Date(a.upDate || a.date); });
     classifyAll();
   }
   function fetchJSON(url) {
