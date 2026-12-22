@@ -524,7 +524,7 @@
       if (homeObs) homeObs.disconnect();
       homeObs = new IntersectionObserver(function (ent) {
         if (ent[0].isIntersecting && homeShown < homeList().length) renderHomeList(false);
-      }, { rootMargin: '600px' });
+      }, { rootMargin: '1400px 0px' });
       homeObs.observe($('#sentinel'));
     } else {
       m.innerHTML = list.length > 3 ? '<div class="end">— ' + list.length + ' άρθρα · αυτά είναι όλα —</div>' : '';
@@ -672,7 +672,7 @@
       (arts.length ? '<div class="sect" style="padding:18px 0 4px"><h3>Άρθρα</h3></div>' + arts.slice(0, 5).map(function (p) { return rowHTML(p); }).join('') : '') +
       '<button class="btn" data-close>Κλείσιμο</button></div>';
     bg.addEventListener('click', function (e) {
-      if (e.target === bg || e.target.closest('[data-close]')) { bg.remove(); return; }
+      if (e.target === bg || e.target.closest('[data-close]')) { closeSheet(bg); return; }
       if (e.target.closest('a.row')) bg.remove();
     });
     document.body.appendChild(bg);
@@ -768,14 +768,22 @@
       apply(-dir * W, dur);
       setTimeout(function () {
         V.style.transition = 'none'; if (H) H.style.transition = 'none';
+        /* η νέα καρτέλα μπαίνει ΑΦΟΥ σχεδιαστεί (το hashchange έρχεται λίγο αργότερα) */
+        var entered = false;
+        var enter = function () {
+          if (entered) return; entered = true;
+          V = $('#view'); H = V && V.querySelector('.apphead');
+          if (!V) { reset(); return; }
+          apply(dir * W * 0.25, 0);
+          void V.offsetWidth;
+          hidePeek();
+          apply(0, 220);
+          setTimeout(reset, 230);
+        };
+        S.onRendered = enter;
+        S.swipeNav = true;
         location.hash = TABS[j];
-        V = $('#view'); H = V && V.querySelector('.apphead');
-        if (!V) { reset(); return; }
-        apply(dir * W * 0.25, 0);
-        void V.offsetWidth;
-        hidePeek();
-        apply(0, 220);
-        setTimeout(reset, 230);
+        setTimeout(enter, 400); /* ασφάλεια */
       }, dur);
     }
     document.addEventListener('touchend', end, { passive: true });
@@ -1183,7 +1191,7 @@
       '<button class="btn ghost" data-act="copyics2" style="width:100%;margin-top:10px">Αντιγραφή link</button>' +
       '<button class="btn ghost" data-act="icsall" style="width:100%;margin-top:10px">Ή πρόσθεσε τώρα τις επόμενες δράσεις (χωρίς συγχρονισμό)</button></div>';
     bg.addEventListener('click', function (e) {
-      if (e.target === bg) bg.remove();
+      if (e.target === bg) closeSheet(bg);
       if (e.target.getAttribute && e.target.getAttribute('data-act') === 'copyics2') {
         if (navigator.clipboard) navigator.clipboard.writeText(GCAL_SUB).then(function () { toast('Το link αντιγράφηκε'); });
         else prompt('Link:', GCAL_SUB);
@@ -1432,7 +1440,7 @@
         '<button class="btn ghost" data-x="copy">Αντιγραφή link άρθρου</button></div>';
       bg.addEventListener('click', function (e) {
         var x = e.target.getAttribute && e.target.getAttribute('data-x');
-        if (e.target === bg) bg.remove();
+        if (e.target === bg) closeSheet(bg);
         else if (x === 'share') navigator.share({ files: [file], title: p.title, text: p.title + ' — ' + p.link }).catch(function () {});
         else if (x === 'save') navigator.share({ files: [file], title: p.title }).catch(function () {});
         else if (x === 'copy') {
@@ -1572,7 +1580,7 @@
       (forPush ? '<p style="font-size:14px;color:var(--muted);margin:-4px 0 6px;line-height:1.5">Στο iPhone οι ειδοποιήσεις λειτουργούν όταν η εφαρμογή είναι στην αρχική οθόνη. Κάν\' το μία φορά, άνοιξε τη Synergia από το εικονίδιο και πάτα ξανά «Ενεργοποίηση».</p>' : '') + '<ol>' +
       '<li>Πάτα το κουμπί <b>Κοινοποίηση</b> <svg class="ic" style="display:inline;vertical-align:-4px;width:18px;height:18px;color:var(--royal)"><use href="#i-down" transform="rotate(180 12 12)"/></svg> στο κάτω μέρος του Safari.</li>' +
       '<li>Κύλισε και διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>Προσθήκη</b>. Έτοιμο!</li></ol><button class="btn">Εντάξει</button></div>';
-    bg.addEventListener('click', function (e) { if (e.target === bg || e.target.classList.contains('btn')) bg.remove(); });
+    bg.addEventListener('click', function (e) { if (e.target === bg || e.target.classList.contains('btn')) closeSheet(bg); });
     document.body.appendChild(bg);
   }
 
@@ -1614,7 +1622,22 @@
     window.scrollTo(0, y);
     setHeadH();
     onScroll();
+    viewAnim(prev, r, keepScroll);
+    if (S.onRendered && !keepScroll) { var f = S.onRendered; S.onRendered = null; f(); }
   }
+  /* απαλή μετάβαση περιεχομένου: δεξιά/αριστερά ανάμεσα στις καρτέλες, σβήσιμο για άρθρα */
+  var VORDER = ['home', 'topics', 'podcast', 'events', 'calendar', 'purpose', 'manifesto', 'about'];
+  function viewAnim(prev, r, keep) {
+    var el = $('#view'); if (!el || keep || !prev) return;
+    if (S.swipeNav) { S.swipeNav = false; return; }
+    if (prev.name === r.name && prev.arg === r.arg) return;
+    var a = VORDER.indexOf(prev.name), b = VORDER.indexOf(r.name), cls;
+    if (r.name === 'article' || prev.name === 'article') cls = 'vin-f';
+    else if (a >= 0 && b >= 0) cls = b > a ? 'vin-r' : 'vin-l';
+    else cls = 'vin-up';
+    el.classList.remove('vin-r', 'vin-l', 'vin-up', 'vin-f'); void el.offsetWidth; el.classList.add(cls);
+  }
+  $('#view').addEventListener('animationend', function (e) { if (e.target === this) this.classList.remove('vin-r', 'vin-l', 'vin-up', 'vin-f'); });
   var prevKey = '';
   function rerenderSoft() { render(true); }
   function onData(full) {
@@ -1699,9 +1722,121 @@
     var h = document.documentElement.scrollHeight - innerHeight;
     pr.style.width = (h > 0 ? Math.min(100, window.scrollY / h * 100) : 0) + '%';
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  var scrollRaf = 0;
+  window.addEventListener('scroll', function () { if (!scrollRaf) scrollRaf = requestAnimationFrame(function () { scrollRaf = 0; onScroll(); }); }, { passive: true });
   window.addEventListener('offline', function () { toast('Εκτός σύνδεσης — βλέπεις όσα έχουν αποθηκευτεί'); });
   window.addEventListener('online', function () { toast('Συνδέθηκες ξανά'); if (!S.done || S.error) { S.done = false; loadAllPosts(); } });
+
+
+  /* ================= εμπειρία χρήσης: αγγίγματα, scroll, φύλλα, εικόνες ================= */
+  function closeSheet(bg) {
+    if (!bg || bg.classList.contains('closing')) return;
+    bg.classList.add('closing');
+    setTimeout(function () { if (bg.parentNode) bg.remove(); }, 230);
+  }
+  /* πάτημα: οπτική ανταπόκριση μόνο όταν είναι πραγματικό πάτημα (όχι όταν κάνεις scroll) */
+  (function () {
+    var SEL = '.btn,.chip,.iconbtn,.glass,.roundbtn,.nav a,.topnav a,.row,.tile,.hero,.promo,.calitem,.mnext,.mem,.ep,.pdfcard,.book-cover,.cd,.mstrip,.sect a,.sect button,.share button,.share a,.rv figcaption a,.synccopy';
+    var cur = null, timer = 0, x0 = 0, y0 = 0;
+    function drop(el, ms) { setTimeout(function () { el.classList.remove('pressed'); }, ms); }
+    function cancel() { clearTimeout(timer); timer = 0; if (cur) { cur.classList.remove('pressed'); cur = null; } }
+    document.addEventListener('touchstart', function (e) {
+      cancel();
+      if (e.touches.length !== 1) return;
+      var t = e.target.closest && e.target.closest(SEL); if (!t) return;
+      cur = t; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+      timer = setTimeout(function () { timer = 0; if (cur) cur.classList.add('pressed'); }, 55);
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!cur) return;
+      var t = e.touches[0];
+      if (Math.abs(t.clientX - x0) > 8 || Math.abs(t.clientY - y0) > 8) cancel();
+    }, { passive: true });
+    document.addEventListener('touchend', function () {
+      if (!cur) return;
+      var c = cur; cur = null;
+      if (timer) { clearTimeout(timer); timer = 0; c.classList.add('pressed'); drop(c, 140); } else drop(c, 90);
+    }, { passive: true });
+    document.addEventListener('touchcancel', cancel, { passive: true });
+    document.addEventListener('scroll', function () { if (cur) cancel(); }, { passive: true, capture: true });
+  })();
+  /* πάτημα στην καρτέλα που ήδη βλέπεις (ή στο λογότυπο): ομαλά πίσω στην κορυφή */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.nav a[data-tab], .topnav a[href^="#"], a.brand');
+    if (!a) return;
+    var h = a.getAttribute('href') || '', cur = location.hash || '#/';
+    if (h === '#') h = '#/';
+    if (h === cur) { e.preventDefault(); if (window.scrollY > 2) window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }, true);
+  /* φύλλα που ανοίγουν από κάτω: τα σέρνεις προς τα κάτω για να κλείσουν */
+  (function () {
+    var sh = null, bg = null, y0 = 0, x0 = 0, dy = 0, drag = false, lastY = 0, lastT = 0, v = 0;
+    document.addEventListener('touchstart', function (e) {
+      sh = null;
+      if (e.touches.length !== 1) return;
+      var s = e.target.closest && e.target.closest('.sheet');
+      if (!s || e.target.closest('input,textarea,select')) return;
+      sh = s; bg = s.parentNode; y0 = lastY = e.touches[0].clientY; x0 = e.touches[0].clientX; lastT = Date.now(); dy = 0; drag = false; v = 0;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!sh) {
+        if (e.target.classList && e.target.classList.contains('sheetbg')) e.preventDefault(); /* να μη σκρολάρει η σελίδα από πίσω */
+        return;
+      }
+      var y = e.touches[0].clientY, d = y - y0, now = Date.now();
+      if (!drag) {
+        if (Math.abs(e.touches[0].clientX - x0) > Math.abs(d) + 4) { sh = null; return; }
+        if (d > 6 && sh.scrollTop <= 0) { drag = true; sh.style.transition = 'none'; sh.style.animation = 'none'; }
+        else { if (d < -6 || sh.scrollTop > 0) sh = null; return; }
+      }
+      e.preventDefault();
+      v = (y - lastY) / Math.max(1, now - lastT); lastY = y; lastT = now;
+      dy = Math.max(0, d);
+      sh.style.transform = 'translate3d(0,' + dy + 'px,0)';
+      bg.style.backgroundColor = 'rgba(7,29,54,' + (0.45 * Math.max(0, 1 - dy / Math.max(240, sh.offsetHeight))).toFixed(3) + ')';
+    }, { passive: false });
+    function end() {
+      if (!sh) return;
+      var s = sh, b = bg; sh = null;
+      if (!drag) return;
+      drag = false;
+      if (dy > Math.min(140, s.offsetHeight * 0.3) || v > 0.6) {
+        s.style.transition = 'transform .22s cubic-bezier(.4,0,1,1)'; s.style.transform = 'translate3d(0,100%,0)';
+        b.style.transition = 'background-color .22s'; b.style.backgroundColor = 'rgba(7,29,54,0)';
+        setTimeout(function () { if (b.parentNode) b.remove(); }, 230);
+      } else {
+        s.style.transition = 'transform .26s cubic-bezier(.2,.9,.25,1)'; s.style.transform = '';
+        b.style.transition = 'background-color .26s'; b.style.backgroundColor = '';
+        setTimeout(function () { s.style.transition = ''; b.style.transition = ''; }, 270);
+      }
+    }
+    document.addEventListener('touchend', end, { passive: true });
+    document.addEventListener('touchcancel', end, { passive: true });
+  })();
+  /* εικόνες: εμφανίζονται απαλά όταν φορτώσουν (όσες έχουν ήδη φορτώσει, αμέσως) */
+  (function () {
+    if (!window.MutationObserver) return;
+    var seen = Object.create(null), SEL = '.ph>img,.mem-ph img';
+    function prep(img) {
+      if (img.__fx) return; img.__fx = 1;
+      var src = img.getAttribute('src') || '';
+      if (!src || seen[src] || (img.complete && img.naturalWidth > 0)) { seen[src] = 1; return; }
+      img.classList.add('ldg');
+      var done = function () { img.classList.remove('ldg'); if (img.naturalWidth) seen[img.getAttribute('src') || ''] = 1; };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+      setTimeout(done, 4000);
+    }
+    function scan(n) {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(SEL)) prep(n);
+      if (n.querySelectorAll) { var l = n.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) prep(l[i]); }
+    }
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) for (var j = 0; j < ms[i].addedNodes.length; j++) scan(ms[i].addedNodes[j]);
+    }).observe(document.body, { childList: true, subtree: true });
+    scan(document.body);
+  })();
 
   /* ================= start ================= */
   var fs = Number(load('syn_fs')); if (fs) document.documentElement.style.setProperty('--fs', fs + 'px');
