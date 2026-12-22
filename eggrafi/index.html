@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Εγγραφή σε εκδήλωση | Synergia</title>
-<meta name="theme-color" content="#0E1B45">
+<meta name="theme-color" content="#071d36">
 <link rel="icon" href="../icons/favicon-64.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,700;1,8..60,400&family=Great+Vibes&family=Cinzel:wght@500;600;700&family=GFS+Didot&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,400&family=Great+Vibes&family=Cinzel:wght@500;600;700&family=GFS+Didot&display=swap">
 <style>
 :root{--navy:#1A2D5A;--navy-deep:#0E1B45;--royal:#2A5CB8;--sky:#93D2F2;--ink:#1E293B;--text:#334155;--muted:#64748B;--line:#D1D5DB;--paper:#F0F5FA;--danger:#B42318;--serif:"Source Serif 4",Georgia,serif;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box}
@@ -75,6 +75,40 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
 .card{margin-top:-60px;padding:28px 20px 30px}.grid{grid-template-columns:1fr;gap:18px}
 .actions{flex-direction:column;align-items:stretch;text-align:center}.btn{width:100%}.state-actions .btn{width:auto}.foot-in{padding:22px 16px}
 }
+
+/* ── Νέο στυλ Synergia (προεπιλογή· το gala μένει ακριβώς όπως ήταν) ── */
+body:not(.gala){--navy:#071d36;--navy-deep:#04142a;--royal:#0b3057;--sky:#c2a560;--gold:#c2a560;--ink:#16202b;--text:#2c3846;--muted:#617080;--line:#e2dfd5;--paper:#f6f4ee;--danger:#b42318;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+body:not(.gala) .top{border-bottom-color:#ece9e0}
+body:not(.gala) .brand{border-radius:0 0 16px 16px;box-shadow:0 14px 30px rgba(7,29,54,.28)}
+body:not(.gala) .brand b{font-weight:800;letter-spacing:.16em}
+body:not(.gala) .top-link{font-weight:600;letter-spacing:.1em;color:var(--royal)}
+body:not(.gala) .hero{background:radial-gradient(120% 95% at 88% 0%,#14395f 0%,var(--navy) 48%,var(--navy-deep) 100%)}
+body:not(.gala) .hero::before,body:not(.gala) .hero::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+body:not(.gala) .hero::after{right:-150px;top:-200px;width:500px;height:500px;border:1px solid rgba(194,165,96,.38)}
+body:not(.gala) .hero::before{left:-130px;bottom:-170px;width:330px;height:330px;border:1px solid rgba(194,165,96,.2)}
+body:not(.gala) .hero-in{z-index:1}
+body:not(.gala) .kicker{letter-spacing:.18em}
+body:not(.gala) h1{letter-spacing:-.005em}
+body:not(.gala) .meta svg{stroke:var(--gold)}
+body:not(.gala) .card{border-radius:26px;box-shadow:0 1px 2px rgba(7,29,54,.05),0 24px 60px rgba(7,29,54,.14)}
+body:not(.gala) .desc{border-bottom-color:#ece9e0}
+body:not(.gala) .lbl{margin-left:4px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--royal)}
+body:not(.gala) .in{height:52px;padding:0 16px;border:1.5px solid var(--line);border-radius:14px}
+body:not(.gala) .in:focus{border-color:var(--royal);box-shadow:0 0 0 4px rgba(11,48,87,.12)}
+body:not(.gala) .ferr{margin-left:6px}
+body:not(.gala) .consent{color:var(--text)}
+body:not(.gala) .alert{border-radius:14px}
+body:not(.gala) .btn{min-height:52px;padding:0 34px;border-radius:999px;font:600 15.5px/1 var(--sans);letter-spacing:.01em;text-transform:none;box-shadow:0 10px 24px rgba(7,29,54,.2)}
+body:not(.gala) .btn.ghost{background:#fff;border-color:var(--line);color:var(--navy);box-shadow:none}
+body:not(.gala) .state-actions .btn{min-height:46px;padding:0 24px;font-size:14.5px}
+body:not(.gala) .badge{background:var(--navy);box-shadow:0 0 0 8px rgba(194,165,96,.2)}
+body:not(.gala) .badge svg{stroke:var(--gold)}
+body:not(.gala) .badge.off{background:#e9e6dd;box-shadow:0 0 0 8px rgba(7,29,54,.05)}
+body:not(.gala) .badge.off svg{stroke:var(--muted)}
+body:not(.gala) .foot{background:var(--navy-deep)}
+body:not(.gala) .foot b{letter-spacing:.18em}
+body:not(.gala) .foot a{color:rgba(255,255,255,.85)}
+@media (max-width:640px){body:not(.gala) .card{border-radius:22px}body:not(.gala) .btn{padding:0 24px}}
 
 /* ── Θέμα gala (Christmas event) ── */
 .gala{--gold:#D4B06A;--gold-hi:#F3DFA6;--gold-lo:#9C7533;--night:#05070D;--cream:#EDE6D6;--dim:#A9A39A;--gline:rgba(212,176,106,.38);--deco:"Cinzel","GFS Didot",Georgia,serif;--script:"Great Vibes","GFS Didot",cursive;background:var(--night);color:var(--cream)}
@@ -155,7 +189,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
     <p id="doneText"></p>
     <div class="state-actions"><a class="btn" id="calBtn" target="_blank" rel="noopener">Προσθήκη στο ημερολόγιο</a><button class="btn ghost" id="again" type="button">Νέα εγγραφή</button></div>
   </div>
-  <div class="state" id="v-msg" hidden><h2 id="msgTitle"></h2><p id="msgText"></p></div>
+  <div class="state" id="v-msg" hidden><div class="badge off" id="msgBadge" hidden><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></div><h2 id="msgTitle"></h2><p id="msgText"></p><div class="state-actions" id="msgActs" hidden><a class="btn" href="../#/events">Οι επόμενες εκδηλώσεις</a></div></div>
 </section></main>
 <footer class="foot"><div class="wrap foot-in"><div><b>SYNERGIA</b><i>A synergy for good governance</i></div><nav><a href="https://www.synergia.org.gr/privacy-policy-2/" target="_blank" rel="noopener">Πολιτική απορρήτου</a><a href="https://www.synergia.org.gr" target="_blank" rel="noopener">synergia.org.gr</a></nav></div></footer>
 <script>
@@ -163,7 +197,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
   'use strict';
   var FEED = 'https://script.google.com/macros/s/AKfycbyVbJzL0K4KPd4Kt_VZ7Pc7kpHFu049DPBbntJkvrkbkDUu1NtcQGKxDLPN49fRovS9iA/exec?api=1';
   var SUBMIT = 'https://script.google.com/macros/s/AKfycbyw-ugudsXp92z_yS3NGfH0qUeSkeaCyBjtcahJ_dna4Ht5XneUK_FzYp0tKDd3Qljh2w/exec';
-  var THEMES = { ezcybu: 'gala' };
+  var THEMES = { ezcybu: 'gala' }; // εφεδρικά, αν δεν φτάσει το θέμα από το Sheet
   var ICONS = {
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -185,10 +219,12 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
     var s = document.createElement('span'); s.textContent = text; li.appendChild(s);
     $('meta').appendChild(li);
   }
-  function message(title, text) {
-    $('title').textContent = 'Εγγραφή σε εκδήλωση';
-    show('v-load', false); show('v-open', false);
-    $('msgTitle').textContent = title; $('msgText').textContent = text; show('v-msg', true);
+  function message(title, text, closed) {
+    if (!F) $('title').textContent = 'Εγγραφή σε εκδήλωση';
+    show('v-load', false); show('v-open', false); show('v-done', false);
+    $('msgTitle').textContent = title; $('msgText').textContent = text;
+    show('msgBadge', !!closed); show('msgActs', !!closed);
+    show('v-msg', true);
   }
   function galaTitle(t) {
     var h = $('title'), parts = t.split(/\s+·\s+/);
@@ -208,27 +244,46 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
       '<path d="M-10 380 C 70 450, 150 530, 230 610" fill="none" stroke="url(#g2)" stroke-width="2.2"/></svg>' +
       '<span class="glint a"></span><span class="glint b"></span>');
   }
-  function render(f) {
+  function paint(f) {
     F = f;
     document.title = f.title + ' · Εγγραφή | Synergia';
-    if (THEMES[f.id] === 'gala') { document.body.classList.add('gala'); document.querySelector('meta[name=theme-color]').content = '#05070D'; galaTitle(f.title); }
+    var theme = f.theme || THEMES[f.id] || '';
+    if (theme === 'gala') { document.body.classList.add('gala'); document.querySelector('meta[name=theme-color]').content = '#05070D'; galaTitle(f.title); }
     else $('title').textContent = f.title;
     if (f.date) metaItem('cal', greekDate(f.date));
     if (f.time) metaItem('clock', f.time);
     if (f.place) metaItem('pin', f.place);
+  }
+  function render(f) {
+    paint(f);
     if (f.desc) { $('desc').textContent = f.desc; show('desc', true); }
     show('v-load', false); show('v-open', true);
   }
+  function closedView(f) {
+    paint(f);
+    message('Οι εγγραφές έχουν κλείσει', 'Η φόρμα δεν δέχεται πλέον εγγραφές. Ευχαριστούμε για το ενδιαφέρον!', true);
+  }
 
   if (!/^[a-z0-9]{4,16}$/.test(id)) { message('Η φόρμα δεν βρέθηκε', 'Ελέγξτε ότι ανοίξατε σωστά το link της πρόσκλησης.'); return; }
-  fetch(FEED, { credentials: 'omit', cache: 'no-store' })
+  // 1) Κατευθείαν από το Sheet (φρέσκο, με θέμα και κατάσταση)· 2) εφεδρικά από το feed της εφαρμογής.
+  fetch(SUBMIT + '?form=' + encodeURIComponent(id), { credentials: 'omit', cache: 'no-store' })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) {
-      var f = ((j && j.events) || []).filter(function (e) { return e.id === id; })[0];
-      if (f) render(f);
-      else message('Οι εγγραφές έχουν κλείσει', 'Η φόρμα αυτή δεν δέχεται πλέον εγγραφές ή το link δεν είναι σωστό.');
+      if (j && j.ok && j.form) { if (j.form.open === false) closedView(j.form); else render(j.form); return; }
+      if (j && j.code === 'notfound') { message('Η φόρμα δεν βρέθηκε', 'Ελέγξτε ότι ανοίξατε σωστά το link της πρόσκλησης.'); return; }
+      throw new Error('bad');
     })
-    .catch(function () { message('Δεν ήταν δυνατή η φόρτωση', 'Ελέγξτε τη σύνδεσή σας και ανανεώστε τη σελίδα.'); });
+    .catch(fromFeed);
+  function fromFeed() {
+    fetch(FEED, { credentials: 'omit', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        var f = ((j && j.events) || []).filter(function (e) { return e.id === id; })[0];
+        if (f) render(f);
+        else message('Οι εγγραφές έχουν κλείσει', 'Η φόρμα αυτή δεν δέχεται πλέον εγγραφές ή το link δεν είναι σωστό.', true);
+      })
+      .catch(function () { message('Δεν ήταν δυνατή η φόρτωση', 'Ελέγξτε τη σύνδεσή σας και ανανεώστε τη σελίδα.'); });
+  }
 
   var FIELDS = ['firstName', 'lastName', 'email'];
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -283,7 +338,7 @@ h1{max-width:620px;margin:0;font:700 clamp(30px,5.2vw,48px)/1.12 var(--serif);le
           show('v-open', false); show('v-done', true); window.scrollTo(0, 0);
           return;
         }
-        if (res && res.code === 'closed') { message('Οι εγγραφές έχουν κλείσει', res.message || ''); return; }
+        if (res && res.code === 'closed') { message('Οι εγγραφές έχουν κλείσει', res.message || '', true); return; }
         if (res && res.errors) showErrors(res.errors);
         alertMsg((res && res.message) || 'Κάτι πήγε στραβά. Δοκιμάστε ξανά.');
       })

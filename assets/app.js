@@ -9,7 +9,9 @@
     ytChannel: 'UCgaaNPs2ithODwuE4OogWag',
     onesignal: '0be06f8b-9d29-43c3-acc4-5ff7548d2b5c',
     perPage: 20,
-    batch: 10
+    batch: 10,
+    formPage: 'https://synergia-fgg.github.io/Synergia-app/eggrafi/index.html',
+    stats: 'https://script.google.com/macros/s/AKfycbyw-ugudsXp92z_yS3NGfH0qUeSkeaCyBjtcahJ_dna4Ht5XneUK_FzYp0tKDd3Qljh2w/exec'
   };
   var UNCAT = 1;
 
@@ -74,7 +76,7 @@
   var S = {
     posts: [], byId: {}, cats: [], catById: {}, overrides: {},
     done: false, loading: false, page: 0, error: false,
-    feed: load('syn_feed') || null, feedTried: false,
+    feed: fixLinks(load('syn_feed')) || null, feedTried: false,
     route: null, scroll: {}, homeCat: 0, deferredInstall: null
   };
 
@@ -380,6 +382,16 @@
   function catCount(id) { return S.posts.filter(function (p) { return postCats(p).indexOf(id) >= 0; }).length; }
 
   /* ================= feed (events + podcast) ================= */
+  /* παλιά links φορμών (σελίδα του Apps Script, που δεν ανοίγει σωστά στο iPhone) → σελίδα εγγραφής στο GitHub */
+  function fixLinks(j) {
+    if (!j) return j;
+    function fx(e) {
+      var m = e && e.link && String(e.link).match(/^https:\/\/script\.google\.com\/macros\/s\/[^\/?#]+\/exec\?(?:[^#]*&)?f=([a-z0-9]{4,16})/i);
+      if (m) e.link = CFG.formPage + '?f=' + m[1].toLowerCase();
+    }
+    (j.events || []).forEach(fx); (j.calendar || []).forEach(fx);
+    return j;
+  }
   var feedPromise = null;
   var feedAt = 0;
   function loadFeed(force) {
@@ -390,6 +402,7 @@
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
         if (!j || !j.ok) throw new Error('bad');
+        fixLinks(j);
         var a = JSON.stringify({ e: j.events, c: j.calendar, p: j.podcast }), b = S.feed ? JSON.stringify({ e: S.feed.events, c: S.feed.calendar, p: S.feed.podcast }) : '';
         S.feed = j; store('syn_feed', j); return a !== b;
       })
@@ -587,9 +600,11 @@
     });
     return out;
   }
+  var memPromise = null;
   function loadMembers() {
-    if (S.memLoading) return; S.memLoading = true; var changed = false;
-    Promise.all(GROUPS.map(function (g) {
+    if (S.memLoading && memPromise) return memPromise;
+    S.memLoading = true; var changed = false;
+    memPromise = Promise.all(GROUPS.map(function (g) {
       return fetch(CFG.wp + '/pages/' + g.page + '?_fields=content').then(function (r) { return r.json(); })
         .then(function (j) { return parseMembers(j && j.content && j.content.rendered); }).catch(function () { return null; });
     })).then(function (res) {
@@ -601,6 +616,7 @@
       S.memLoading = false;
       if (changed && S.route && S.route.name === 'about') rerenderSoft();
     });
+    return memPromise;
   }
   function memImg(src, w) {
     if (!src) return '';
@@ -663,17 +679,101 @@
   });
   function showMember(gi, i) {
     var g = GROUPS[gi], m = S.members && S.members[g.id] && S.members[g.id][i]; if (!m) return;
-    var arts = memberArticles(m.name);
-    var bg = document.createElement('div'); bg.className = 'sheetbg';
-    bg.innerHTML = '<div class="sheet msheet"><div class="grab"></div>' +
-      '<div class="mtop">' + (m.img ? '<img src="' + esc(memImg(m.img, 400)) + '" data-orig="' + esc(m.img) + '" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}" alt="">' : '<span class="mem-ph"><i>' + esc(initials(m.name)) + '</i></span>') +
-      '<div><span class="lbl">' + esc(g.name) + '</span><h3>' + esc(m.name) + '</h3>' + (m.role ? '<small>' + esc(m.role) + '</small>' : '') + '</div></div>' +
-      '<div class="mbio">' + (m.bio.length ? m.bio.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') : '<p class="muted">Δεν υπάρχει ακόμα βιογραφικό.</p>') + '</div>' +
-      (arts.length ? '<div class="sect" style="padding:18px 0 4px"><h3>Άρθρα</h3></div>' + arts.slice(0, 5).map(function (p) { return rowHTML(p); }).join('') : '') +
-      '<button class="btn" data-close>Κλείσιμο</button></div>';
+    var arts = articlesBy([m.name]), extra = memberArticles(m.name).filter(function (p) { return arts.indexOf(p) < 0; });
+    if (extra.length) arts = S.posts.filter(function (p) { return arts.indexOf(p) >= 0 || extra.indexOf(p) >= 0; });
+    profileSheet({ name: m.name, label: g.name, role: m.role, img: m.img, bio: m.bio }, arts);
+  }
+
+  /* ================= συντάκτης → προφίλ ================= */
+  function authorNames(s) {
+    return String(s || '').split(/\s*(?:,|&|\s+και\s+)\s*/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 1; });
+  }
+  function nameKey(n) {
+    return fold(n).replace(/[^a-zα-ω\s]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(δρ|dr|καθ|prof)\s+/, '');
+  }
+  var FN_ALIAS = [[/^γεωργ/, 'γιωργ'], [/^ιωανν/, 'γιανν'], [/^ιωαν/, 'γιαν'], [/^κωνσταντιν/, 'κωστ'], [/^αθανασ/, 'θανασ'],
+    [/^ευαγγελ/, 'βαγγελ'], [/^ελευθερ/, 'λευτερ'], [/^εμμανουηλ/, 'μανωλ'], [/^αικατεριν/, 'κατεριν']];
+  function canonFirst(w) { for (var i = 0; i < FN_ALIAS.length; i++) if (FN_ALIAS[i][0].test(w)) return w.replace(FN_ALIAS[i][0], FN_ALIAS[i][1]); return w; }
+  function sameName(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var pa = a.split(' '), pb = b.split(' ');
+    if (pa.length < 2 || pb.length < 2) return false;
+    var la = pa[pa.length - 1], lb = pb[pb.length - 1], k = Math.max(3, Math.min(la.length, lb.length) - 1);
+    if (la.slice(0, k) !== lb.slice(0, k)) return false;
+    return canonFirst(pa[0]).slice(0, 3) === canonFirst(pb[0]).slice(0, 3);
+  }
+  function memberFor(name) {
+    if (!S.members) { var c = load('syn_members'); if (c && c.m) S.members = c.m; }
+    if (!S.members) return null;
+    var k = nameKey(name); if (!k) return null;
+    for (var gi = 0; gi < GROUPS.length; gi++) {
+      var list = S.members[GROUPS[gi].id] || [];
+      for (var i = 0; i < list.length; i++) if (sameName(nameKey(list[i].name), k)) return { m: list[i], gi: gi, i: i };
+    }
+    return null;
+  }
+  function articlesBy(names) {
+    var keys = names.map(nameKey).filter(Boolean);
+    return S.posts.filter(function (p) {
+      return p.author && authorNames(p.author.name).some(function (n) { var k = nameKey(n); return keys.some(function (x) { return sameName(x, k); }); });
+    });
+  }
+  function ensureMembers() {
+    if (!S.members) { var c = load('syn_members'); if (c && c.m) S.members = c.m; }
+    if (S.members) return Promise.resolve();
+    S.memTried = true;
+    return Promise.race([loadMembers(), new Promise(function (r) { setTimeout(r, 4500); })]);
+  }
+  function authorHTML(p, ini) {
+    var meta = esc(dLong(p.date)) + ' · ' + readMins(p) + ' λεπτά ανάγνωση';
+    if (!p.author) return '<div class="author"><span class="av">' + esc(ini) + '</span><div><b>Synergia</b>' + meta + '</div></div>';
+    var names = authorNames(p.author.name), hit = names.length === 1 ? memberFor(names[0]) : null;
+    var av = hit && hit.m.img ? '<img src="' + esc(memImg(hit.m.img, 96)) + '" alt="" onerror="this.remove()">' : '';
+    return '<button class="author" data-act="author" data-id="' + p.id + '" aria-label="Προφίλ: ' + esc(p.author.name) + '">' +
+      '<span class="av">' + esc(ini) + av + '</span><div><b>' + esc(p.author.name) + '</b>' + meta + '</div>' +
+      '<svg class="ic chev" aria-hidden="true"><use href="#i-back"/></svg></button>';
+  }
+  function openAuthor(full) {
+    var names = authorNames(full); if (!names.length) return;
+    function go() { if (names.length === 1) showProfile(names[0]); else authorChooser(names); }
+    if (S.members || (load('syn_members') || {}).m) { go(); return; }
+    toast('Μια στιγμή…'); ensureMembers().then(go);
+  }
+  function showProfile(name) {
+    var hit = memberFor(name), m = hit && hit.m;
+    profileSheet({ name: m ? m.name : name, label: hit ? GROUPS[hit.gi].name : 'Συντάκτης', role: m ? m.role : '', img: m ? m.img : '', bio: m ? m.bio : null },
+      articlesBy(m ? [m.name, name] : [name]));
+  }
+  function profileSheet(info, arts) {
+    var SHOW = 6, bg = document.createElement('div'); bg.className = 'sheetbg';
+    var top = '<div class="mtop">' + (info.img ? '<img src="' + esc(memImg(info.img, 400)) + '" data-orig="' + esc(info.img) + '" onerror="if(this.dataset.orig&&this.src!==this.dataset.orig){this.src=this.dataset.orig}" alt="">' : '<span class="mem-ph"><i>' + esc(initials(info.name)) + '</i></span>') +
+      '<div><span class="lbl">' + esc(info.label) + '</span><h3>' + esc(info.name) + '</h3>' + (info.role ? '<small>' + esc(info.role) + '</small>' : '') + '</div></div>';
+    var bio = info.bio ? '<div class="mbio">' + (info.bio.length ? info.bio.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') : '<p class="muted">Δεν υπάρχει ακόμα βιογραφικό.</p>') + '</div>' : '';
+    var list = arts.length ? '<div class="sect" style="padding:18px 0 4px"><h3>' + (arts.length === 1 ? 'Άρθρο' : 'Άρθρα · ' + arts.length) + '</h3></div>' +
+      arts.slice(0, SHOW).map(function (x) { return rowHTML(x); }).join('') +
+      (arts.length > SHOW ? '<div class="marts-more" hidden>' + arts.slice(SHOW).map(function (x) { return rowHTML(x); }).join('') + '</div><button class="btn ghost mmore" data-more>Όλα τα άρθρα (' + arts.length + ')</button>' : '') : '';
+    bg.innerHTML = '<div class="sheet msheet"><div class="grab"></div>' + top + bio + list + '<button class="btn" data-close>Κλείσιμο</button></div>';
     bg.addEventListener('click', function (e) {
       if (e.target === bg || e.target.closest('[data-close]')) { closeSheet(bg); return; }
+      var mb = e.target.closest('[data-more]');
+      if (mb) { var box = bg.querySelector('.marts-more'); if (box) box.hidden = false; mb.remove(); return; }
       if (e.target.closest('a.row')) bg.remove();
+    });
+    document.body.appendChild(bg);
+    return bg;
+  }
+  function authorChooser(names) {
+    var bg = document.createElement('div'); bg.className = 'sheetbg';
+    bg.innerHTML = '<div class="sheet msheet"><div class="grab"></div><div class="sect" style="padding:2px 0 6px"><h3>Συντάκτες</h3></div>' +
+      names.map(function (n, i) {
+        var hit = memberFor(n), m = hit && hit.m;
+        return '<button class="auth-row" data-au="' + i + '">' + (m && m.img ? '<img src="' + esc(memImg(m.img, 120)) + '" alt="">' : '<span class="mem-ph"><i>' + esc(initials(n)) + '</i></span>') +
+          '<span><b>' + esc(m ? m.name : n) + '</b>' + (m && m.role ? '<small>' + esc(m.role) + '</small>' : '') + '</span><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>';
+      }).join('') + '<button class="btn" data-close>Κλείσιμο</button></div>';
+    bg.addEventListener('click', function (e) {
+      if (e.target === bg || e.target.closest('[data-close]')) { closeSheet(bg); return; }
+      var r = e.target.closest('[data-au]'); if (r) { bg.remove(); showProfile(names[Number(r.getAttribute('data-au'))]); }
     });
     document.body.appendChild(bg);
   }
@@ -980,7 +1080,7 @@
       '<div class="art-hero">' + (p.img ? phHTML(p, 'full') : '<div class="ph ' + variant(p.id) + '"></div>') + '<div class="grad"></div></div>' +
       '<article class="art">' + (p.cat ? '<div class="catlinks">' + postCats(p).map(function (id) { return '<a class="lbl" href="#/t/' + id + '">' + esc(catName(id)) + '</a>'; }).join('<i>·</i>') + '</div>' : '') +
       '<h1>' + esc(p.title) + '</h1>' +
-      '<div class="author"><span class="av">' + esc(initials) + '</span><div><b>' + esc(p.author ? p.author.name : 'Synergia') + '</b>' + esc(dLong(p.date)) + ' · ' + readMins(p) + ' λεπτά ανάγνωση</div></div>' +
+      authorHTML(p, initials) +
       '<div class="body" id="abody"></div>' +
       '<a class="source" href="' + esc(p.link) + '" target="_blank" rel="noopener"><svg class="ic" style="color:var(--royal)"><use href="#i-ext"/></svg><div><b>Δες το στο synergia.org.gr</b>Το άρθρο στην ιστοσελίδα της Synergia</div></a>' +
       (related.length ? '<div class="related"><div class="sect"><h3>Διάβασε επίσης</h3></div>' + related.map(function (x) { return rowHTML(x); }).join('') + '</div>' : '') +
@@ -1002,6 +1102,10 @@
     var firstP = ab.querySelector('p:not(.note)');
     if (firstP && (ab.firstElementChild === firstP || (ab.firstElementChild.className === 'note' && ab.firstElementChild.nextElementSibling === firstP)) && firstP.textContent.trim().length > 160 && /^[A-Za-zΑ-Ωα-ωΆ-ώ]/.test(firstP.textContent.trim())) firstP.classList.add('dc');
     document.title = p.title + ' · Synergia';
+    if (p.author && !S.members) ensureMembers().then(function () {
+      var b = document.querySelector('.author[data-id="' + p.id + '"]');
+      if (b && S.members && S.route && S.route.name === 'article' && String(S.route.arg) === String(p.id)) b.outerHTML = authorHTML(p, initials);
+    });
   };
   var singleTried = {};
   function fetchSingle(id) {
@@ -1544,7 +1648,7 @@
           (function waitToken() {
             var ps = OneSignal.User.PushSubscription;
             if (ps.token) {
-              PUSH.on = true; plog('token OK id=' + ps.id);
+              PUSH.on = true; plog('token OK id=' + ps.id); ST.pu++;
               if (!done) toast('Οι ειδοποιήσεις ενεργοποιήθηκαν 🔔');
               done = true; pushUI(); return;
             }
@@ -1561,6 +1665,26 @@
   var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
   var isAndroid = /android/i.test(navigator.userAgent);
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  /* ================= ανώνυμα στατιστικά =================
+   * Μόνο αθροίσματα της επίσκεψης (ανοίγματα, προβολές άρθρων, ενεργοποίηση ειδοποιήσεων).
+   * Χωρίς cookies, χωρίς τίποτα αποθηκευμένο στη συσκευή, χωρίς αναγνωριστικά. */
+  var ST = { o: 0, s: 0, pu: 0, a: {}, n: 0 }, stHidden = 0;
+  function statOpen() { ST.o++; if (isStandalone()) ST.s++; }
+  function statArticle(id) { if (ST && /^\d{1,9}$/.test(String(id))) { ST.a[id] = (ST.a[id] || 0) + 1; ST.n++; } }
+  function statFlush() {
+    if (!ST || (!ST.o && !ST.pu && !ST.n)) return;
+    var body = JSON.stringify({ action: 'stat', d: { o: ST.o, s: ST.s, pu: ST.pu, a: ST.a } });
+    ST = { o: 0, s: 0, pu: 0, a: {}, n: 0 };
+    try { if (navigator.sendBeacon && navigator.sendBeacon(CFG.stats, new Blob([body], { type: 'text/plain;charset=UTF-8' }))) return; } catch (e) { /* — */ }
+    try { fetch(CFG.stats, { method: 'POST', body: body, mode: 'no-cors', keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).catch(function () {}); } catch (e) { /* — */ }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { stHidden = Date.now(); statFlush(); }
+    else if (stHidden && Date.now() - stHidden > 30 * 60000) statOpen();
+  });
+  window.addEventListener('pagehide', statFlush);
+  statOpen();
   function installCardHTML() {
     if (isStandalone() || load('syn_install_x')) return '';
     if (!S.deferredInstall && !isIOS) return '';
@@ -1607,6 +1731,7 @@
     var prev = S.route, r = parse(), el = $('#view');
     if (prev && !keepScroll) S.scroll[prevKey] = window.scrollY;
     S.route = r; prevKey = location.hash || '#/';
+    if (r.name === 'article' && !keepScroll && !(prev && prev.name === 'article' && prev.arg === r.arg)) statArticle(r.arg);
     document.body.classList.toggle('reading', r.name === 'article');
     document.body.classList.toggle('nonav', !/^(home|topics|podcast|events|calendar)$/.test(r.name));
     el.classList.toggle('noNav', r.name === 'article');
@@ -1669,6 +1794,7 @@
     var act = t.getAttribute('data-act');
     if (act === 'retry') { S.error = false; S.done = false; loadAllPosts(); loadCats(); render(true); }
     else if (act === 'story') storyShare(S.byId[Number(t.getAttribute('data-id'))]);
+    else if (act === 'author') { var ap = S.byId[Number(t.getAttribute('data-id'))]; if (ap && ap.author) openAuthor(ap.author.name); }
     else if (act === 'share') sharePost(S.byId[Number(t.getAttribute('data-id'))]);
     else if (act === 'shareev') {
       var ev = upcomingEvents()[Number(t.getAttribute('data-i'))];
