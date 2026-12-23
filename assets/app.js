@@ -421,6 +421,88 @@
   }
   function episodes() { return (S.feed && S.feed.podcast) || []; }
 
+  /* ================= mini player =================
+   * Ένας player για όλη την εφαρμογή: το επεισόδιο συνεχίζει όσο διαβάζεις άρθρα ή αλλάζεις καρτέλα.
+   * Στη σελίδα του podcast φαίνεται μεγάλος πάνω· αλλού μικρός, πάνω από την κάτω μπάρα.
+   * Το iframe του YouTube δεν μετακινείται ποτέ στο DOM (θα ξαναφόρτωνε): αλλάζει μόνο το μέγεθός του. */
+  var MP = { id: null, el: null, frame: null, state: -1, ready: false };
+  var YT_ORIGIN = 'https://www.youtube-nocookie.com';
+  function mpEnsure() {
+    if (MP.el) return MP.el;
+    var el = document.createElement('div'); el.className = 'mp'; el.id = 'mp'; el.hidden = true;
+    el.innerHTML = '<div class="mp-v"><button class="mp-cover" data-act="mpopen" aria-label="Άνοιγμα του επεισοδίου"></button></div>' +
+      '<div class="mp-bar"><button class="mp-t" data-act="mpopen"><small>Synergia Podcast</small><b></b></button>' +
+      '<button class="mp-b mp-pp" data-act="mppp" aria-label="Αναπαραγωγή"><svg class="ic"><use href="#i-play"/></svg></button>' +
+      '<button class="mp-b" data-act="mpx" aria-label="Κλείσιμο του player"><svg class="ic"><use href="#i-close"/></svg></button></div>';
+    document.body.appendChild(el);
+    MP.el = el; return el;
+  }
+  function mpPlay(id) {
+    if (!/^[\w-]{6,20}$/.test(id)) return;
+    var el = mpEnsure(), ep = episodes().filter(function (e) { return e.id === id; })[0];
+    el.querySelector('.mp-t b').textContent = ep ? cleanEpTitle(ep.title) : 'Επεισόδιο';
+    if (MP.id !== id) {
+      MP.id = id; MP.state = -1; MP.ready = false;
+      var f = document.createElement('iframe');
+      f.src = YT_ORIGIN + '/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&playsinline=1&modestbranding=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.setAttribute('allowfullscreen', ''); f.title = 'Επεισόδιο του Synergia Podcast';
+      var v = el.querySelector('.mp-v'), old = v.querySelector('iframe');
+      if (old) v.removeChild(old);
+      v.insertBefore(f, v.firstChild);
+      MP.frame = f;
+      f.addEventListener('load', mpListen);
+      mpPaint();
+    }
+    el.hidden = false;
+    mpLayout();
+  }
+  /* ζητάμε από το YouTube να μας λέει αν παίζει ή είναι σε παύση */
+  function mpListen() {
+    var n = 0;
+    (function hello() {
+      if (!MP.frame || MP.ready || n++ > 25) return;
+      mpPost({ event: 'listening', id: 1, channel: 'widget' });
+      mpPost({ event: 'command', func: 'addEventListener', args: ['onStateChange'] });
+      setTimeout(hello, 400);
+    })();
+  }
+  function mpPost(o) { try { if (MP.frame && MP.frame.contentWindow) MP.frame.contentWindow.postMessage(JSON.stringify(o), YT_ORIGIN); } catch (e) { /* — */ } }
+  window.addEventListener('message', function (e) {
+    if (!MP.frame || e.source !== MP.frame.contentWindow) return;
+    var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!d || !d.event) return;
+    if (d.event === 'onReady' || d.event === 'initialDelivery' || d.event === 'infoDelivery') MP.ready = true;
+    var st = d.event === 'onStateChange' ? d.info : (d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null);
+    if (typeof st === 'number' && st !== MP.state) { MP.state = st; mpPaint(); }
+  });
+  function mpPlaying() { return MP.state === 1 || MP.state === 3; }
+  function mpPaint() {
+    var b = MP.el && MP.el.querySelector('.mp-pp'); if (!b) return;
+    b.querySelector('use').setAttribute('href', mpPlaying() ? '#i-pause' : '#i-play');
+    b.setAttribute('aria-label', mpPlaying() ? 'Παύση' : 'Αναπαραγωγή');
+  }
+  function mpToggle() {
+    var play = !mpPlaying();
+    mpPost({ event: 'command', func: play ? 'playVideo' : 'pauseVideo', args: [] });
+    MP.state = play ? 1 : 2; mpPaint();
+  }
+  function mpStop() {
+    if (!MP.el) return;
+    var f = MP.el.querySelector('iframe'); if (f) f.parentNode.removeChild(f);
+    MP.id = null; MP.frame = null; MP.state = -1; MP.ready = false;
+    MP.el.hidden = true; mpLayout();
+    if (S.route && S.route.name === 'podcast') {
+      if (/^#\/podcast\/./.test(location.hash)) history.replaceState(null, '', '#/podcast');
+      rerenderSoft();
+    }
+  }
+  function mpLayout() {
+    var on = !!(MP.el && MP.id), full = on && S.route && S.route.name === 'podcast';
+    document.body.classList.toggle('mp-full', !!full);
+    document.body.classList.toggle('mp-mini', on && !full);
+  }
+
   /* ================= templates ================= */
   S.focal = load('syn_focal') || {};
   function focalStyle(p) { var f = S.focal[p.id]; return f ? ' style="object-position:' + esc(f) + '"' : ''; }
@@ -1206,15 +1288,13 @@
     var eps = episodes();
     var noFeed = !eps.length;
     var cur = vid ? decodeURIComponent(vid) : '';
-    var curEp = eps.filter(function (e) { return e.id === cur; })[0];
+    if (cur) mpPlay(cur);
+    var now = MP.id || '';
     var chUrl = 'https://www.youtube.com/channel/' + CFG.ytChannel;
-    el.innerHTML = headerHTML() + '<div class="podhead"><span class="lbl">Synergia Podcast</span><h1>Συζητήσεις για<br>καλή διακυβέρνηση</h1>' +
+    el.innerHTML = headerHTML() + (now ? '<div class="mp-slot" aria-hidden="true"></div>' : '') + '<div class="podhead"><span class="lbl">Synergia Podcast</span><h1>Συζητήσεις για<br>καλή διακυβέρνηση</h1>' +
       '<p>Ομιλητές από τις εκδηλώσεις μας και μέλη της Synergia για τα θέματα που διαμορφώνουν την Ελλάδα του αύριο.</p>' +
       '<div class="acts">' + (eps.length ? '<a class="btn light small" href="#/podcast/' + encodeURIComponent(eps[0].id) + '"><svg class="ic" style="fill:currentColor;stroke:none;width:14px;height:14px"><use href="#i-play"/></svg>Τελευταίο επεισόδιο</a>' : '') +
       '<a class="btn small" style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)" href="' + chUrl + '?sub_confirmation=1" target="_blank" rel="noopener"><svg class="ic"><use href="#i-yt"/></svg>Εγγραφή στο κανάλι</a></div></div>' +
-      (cur ? '<div class="player"><div class="frame"><iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(cur) +
-        '?autoplay=1&rel=0&playsinline=1&modestbranding=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Επεισόδιο"></iframe></div>' +
-        '<div class="bar"><b>' + esc(curEp ? cleanEpTitle(curEp.title) : 'Παίζει τώρα') + '</b><a href="#/podcast" aria-label="Κλείσιμο"><svg class="ic"><use href="#i-close"/></svg></a></div></div>' : '') +
       (noFeed ?
         (S.feedTried || S.feed ? '<div class="sect"><h3>Όλα τα επεισόδια</h3></div><div class="ytall"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/videoseries?list=UU' +
           CFG.ytChannel.slice(2) + '&rel=0&playsinline=1" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Synergia Podcast"></iframe></div>' +
@@ -1222,8 +1302,8 @@
           : skeleton(4)) :
         '<div class="sect"><h3>Επεισόδια <span style="font:600 13px var(--sans);color:var(--muted)">' + eps.length + '</span></h3><a href="' + chUrl + '/videos" target="_blank" rel="noopener">YouTube ↗</a></div>' +
         eps.map(function (e) {
-          return '<a class="ep' + (e.id === cur ? ' now' : '') + '" href="#/podcast/' + encodeURIComponent(e.id) + '"><div class="thumb">' + imgTag(epThumb(e.id), '', '') + '<i><svg><use href="#i-play"/></svg></i></div>' +
-            '<div class="bd"><span class="lbl">' + (e.id === cur ? 'Παίζει τώρα' : esc(e.published ? dShort(e.published) : (e.ago || 'Επεισόδιο'))) + '</span><b>' + esc(cleanEpTitle(e.title)) + '</b>' +
+          return '<a class="ep' + (e.id === now ? ' now' : '') + '" href="#/podcast/' + encodeURIComponent(e.id) + '"><div class="thumb">' + imgTag(epThumb(e.id), '', '') + '<i><svg><use href="#i-play"/></svg></i></div>' +
+            '<div class="bd"><span class="lbl">' + (e.id === now ? 'Παίζει τώρα' : esc(e.published ? dShort(e.published) : (e.ago || 'Επεισόδιο'))) + '</span><b>' + esc(cleanEpTitle(e.title)) + '</b>' +
             (e.length ? '<small>' + esc(e.length) + '</small>' : '') + '</div></a>';
         }).join('') +
         '<div class="more"><a class="btn ghost" href="' + chUrl + '/videos" target="_blank" rel="noopener"><svg class="ic"><use href="#i-yt"/></svg>Όλα τα βίντεο στο YouTube</a></div>');
@@ -1346,13 +1426,41 @@
       (PUSH.on ? '' : '<button class="synccopy" data-act="push" style="text-decoration:none;margin-top:14px">🔔 Θέλω και ειδοποιήσεις στο κινητό</button>') +
       '<button class="synccopy" data-act="copyics">Outlook ή άλλο; Αντιγραφή link ημερολογίου</button></div>';
   };
+
+  /* ================= εκδηλώσεις: οδηγίες και ημερολόγιο ================= */
+  function evFormId(e) {
+    var id = String((e && e.id) || '');
+    if (e.kind === 'form') id = id.replace(/^f/, ''); else if (e.kind) return '';
+    return /^[a-z0-9]{4,16}$/.test(id) ? id : '';
+  }
+  /* iPhone: αρχείο .ics από τον server → ανοίγει κατευθείαν το «Προσθήκη στο ημερολόγιο» της Apple.
+   * Αλλού: Google Calendar. */
+  function calLinkHTML(e, cls, label) {
+    var fid = evFormId(e), ic = '<svg class="ic"><use href="#i-cal"/></svg>';
+    if (isIOS && fid) return '<a class="' + cls + '" href="' + esc(CFG.stats + '?ics=' + fid) + '" target="_blank" rel="noopener">' + ic + label + '</a>';
+    if (isIOS) return '<button class="' + cls + '" data-act="evics" data-k="' + esc(e.id) + '">' + ic + label + '</button>';
+    return '<a class="' + cls + '" href="' + esc(gcalTemplate(e)) + '" target="_blank" rel="noopener">' + ic + label + '</a>';
+  }
+  function dirBtnHTML(e, cls) {
+    return e.place ? '<button class="' + cls + '" data-act="evdir" data-place="' + esc(e.place) + '"><svg class="ic"><use href="#i-pin"/></svg>Οδηγίες</button>' : '';
+  }
+  function dirOpen(place) {
+    var q = encodeURIComponent(place), g = 'https://www.google.com/maps/dir/?api=1&destination=' + q;
+    if (!isIOS) { window.open(g, '_blank', 'noopener'); return; }
+    var bg = document.createElement('div'); bg.className = 'sheetbg';
+    bg.innerHTML = '<div class="sheet dirsheet"><div class="grab"></div><h3>Οδηγίες</h3><p class="dir-place">' + esc(place) + '</p>' +
+      '<a class="btn" href="https://maps.apple.com/?daddr=' + q + '" target="_blank" rel="noopener">Apple Χάρτες</a>' +
+      '<a class="btn ghost" href="' + esc(g) + '" target="_blank" rel="noopener">Google Maps</a></div>';
+    bg.addEventListener('click', function (ev) { if (ev.target === bg || (ev.target.closest && ev.target.closest('a'))) closeSheet(bg); });
+    document.body.appendChild(bg);
+  }
   function calItemHTML(e) {
     var dd = new Date(e.date + 'T12:00:00');
     return '<div class="calitem' + (e.kind === 'extra' ? ' alt' : '') + '"><div class="datebox"><b>' + dd.getDate() + '</b><span>' + esc(monthShort(e.date)) + '</span></div>' +
       '<div class="bd"><span class="lbl">' + (e.kind === 'form' ? 'Εκδήλωση' : 'Δράση') + '</span><b>' + esc(e.title) + '</b>' +
       '<small>' + esc([new Intl.DateTimeFormat('el-GR', { weekday: 'long' }).format(dd), e.time || 'Όλη μέρα', e.place].filter(Boolean).join(' · ')) + '</small>' +
       '<div class="calacts">' + (e.link ? '<a class="btn small" href="' + esc(e.link) + '" target="_blank" rel="noopener">Εγγραφή</a>' : '') +
-      '<a class="btn small ghost" href="' + gcalTemplate(e) + '" target="_blank" rel="noopener">+ Στο ημερολόγιο</a></div></div></div>';
+      calLinkHTML(e, 'btn small ghost', 'Στο ημερολόγιο') + dirBtnHTML(e, 'btn small ghost') + '</div></div></div>';
   }
 
   V.saved = function (el) {
@@ -1381,6 +1489,7 @@
             (e.time ? '<div><svg class="ic"><use href="#i-clock"/></svg><span>' + esc(e.time) + '</span></div>' : '') +
             (e.place ? '<div><svg class="ic"><use href="#i-pin"/></svg><a href="https://maps.google.com/?q=' + encodeURIComponent(e.place) + '" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">' + esc(e.place) + '</a></div>' : '') + '</div>' +
             (e.desc ? '<div class="desc' + (long ? ' clamp' : '') + '">' + esc(e.desc) + '</div>' + (long ? '<button style="padding:6px 16px 0;color:var(--royal);font:600 13px var(--sans)" data-act="more">Περισσότερα</button>' : '') : '') +
+            (e.place || e.date ? '<div class="evtools">' + dirBtnHTML(e, 'evtool') + (e.date ? calLinkHTML(e, 'evtool', 'Στο ημερολόγιο') : '') + '</div>' : '') +
             '<div class="acts">' + (e.link ? '<a class="btn" href="' + esc(e.link) + '" target="_blank" rel="noopener">Εγγραφή</a>' : '') +
             '<button class="btn ghost" data-act="shareev" data-i="' + i + '" style="flex:0 0 auto;width:48px;padding:0" aria-label="Κοινοποίηση"><svg class="ic"><use href="#i-share"/></svg></button></div></div>';
         }).join('') :
@@ -1698,13 +1807,61 @@
     }
   });
   window.addEventListener('appinstalled', function () { var c = $('#install'); if (c) c.remove(); toast('Εγκαταστάθηκε!'); });
+  /* Οδηγός εγκατάστασης για iPhone: βήματα ανάλογα με τον browser
+   * (Safari 26+ με τις τρεις τελείες, παλιότερο Safari, Chrome/άλλος browser, browser μέσα σε Instagram/Facebook κ.λπ.) */
   function iosSheet(forPush) {
+    var UA = navigator.userAgent;
+    var inApp = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Line\/|Twitter|MicroMessenger|GSA\/|Snapchat|TikTok|musical_ly/i.test(UA);
+    var other = !inApp && /CriOS|EdgiOS|FxiOS|OPiOS|DuckDuckGo/i.test(UA);
+    var sv = Number((UA.match(/Version\/(\d+)/) || [])[1] || 0);
+    var mode = inApp ? 'inapp' : other ? 'other' : sv >= 26 ? 'new' : 'old';
+    var G = {
+      share: '<svg viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></svg>',
+      dots: '<svg viewBox="0 0 24 24" class="fill"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>',
+      add: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
+      safari: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+      ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      tog: '<span class="ig-tog"><i></i></span>',
+      back: '<svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg>',
+      book: '<svg viewBox="0 0 24 24"><path d="M12 6.5c-2-1.4-4.6-1.8-7.5-1.5v13c2.9-.3 5.5.1 7.5 1.5 2-1.4 4.6-1.8 7.5-1.5V5c-2.9-.3-5.5.1-7.5 1.5zM12 6.5v13"/></svg>',
+      tabs: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="12" height="12" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>'
+    };
+    var host = location.host;
+    var mock = {
+      'new': '<div class="ig-mock bottom"><span class="b">' + G.back + '</span><span class="addr">' + esc(host) + '</span><span class="b hl">' + G.dots + '</span></div>',
+      'old': '<div class="ig-mock bottom tb"><span class="b">' + G.back + '</span><span class="b dim">' + G.back.replace('M14.5 6l-6 6 6 6', 'M9.5 6l6 6-6 6') + '</span><span class="b hl">' + G.share + '</span><span class="b">' + G.book + '</span><span class="b">' + G.tabs + '</span></div>',
+      'other': '<div class="ig-mock top"><span class="addr">' + esc(host) + '</span><span class="b hl">' + G.share + '</span></div>',
+      'inapp': '<div class="ig-mock top"><span class="addr">' + esc(host) + '</span><span class="b hl">' + G.dots + '</span></div>'
+    }[mode];
+    var where = { 'new': 'κάτω, στη γραμμή του Safari', 'old': 'κάτω, στη μέση της γραμμής του Safari', 'other': 'πάνω, στη γραμμή διεύθυνσης', 'inapp': 'πάνω δεξιά' }[mode];
+    var steps = {
+      'new': [[G.dots, 'Πάτα τις <b>τρεις τελείες</b> δίπλα στη διεύθυνση.'], [G.share, 'Διάλεξε <b>Κοινοποίηση</b>.'],
+        [G.add, 'Κύλισε λίγο και πάτα <b>Προσθήκη στην οθόνη Αφετηρίας</b>.'], [G.tog, 'Άφησε ενεργό το <b>Άνοιγμα ως εφαρμογή Ιστού</b> και πάτα <b>Προσθήκη</b>.']],
+      'old': [[G.share, 'Πάτα το κουμπί <b>Κοινοποίηση</b>.'], [G.add, 'Κύλισε λίγο και πάτα <b>Προσθήκη στην οθόνη Αφετηρίας</b>.'], [G.ok, 'Πάτα <b>Προσθήκη</b> πάνω δεξιά. Έτοιμο!']],
+      'other': [[G.share, 'Πάτα το κουμπί <b>Κοινοποίηση</b> στη γραμμή διεύθυνσης ή στο μενού του browser.'], [G.add, 'Διάλεξε <b>Προσθήκη στην οθόνη Αφετηρίας</b>.'], [G.ok, 'Πάτα <b>Προσθήκη</b>. Έτοιμο!']],
+      'inapp': [[G.dots, 'Πάτα τις <b>τελείες</b> πάνω δεξιά και διάλεξε <b>Άνοιγμα στο Safari</b> (ή αντίγραψε το link και άνοιξέ το εκεί).'],
+        [G.safari, 'Στο Safari: <b>Κοινοποίηση</b> → <b>Προσθήκη στην οθόνη Αφετηρίας</b>.']]
+    }[mode];
     var bg = document.createElement('div'); bg.className = 'sheetbg';
-    bg.innerHTML = '<div class="sheet"><div class="grab"></div><h3>Πρόσθεσε τη Synergia στην αρχική οθόνη</h3>' +
-      (forPush ? '<p style="font-size:14px;color:var(--muted);margin:-4px 0 6px;line-height:1.5">Στο iPhone οι ειδοποιήσεις λειτουργούν όταν η εφαρμογή είναι στην αρχική οθόνη. Κάν\' το μία φορά, άνοιξε τη Synergia από το εικονίδιο και πάτα ξανά «Ενεργοποίηση».</p>' : '') + '<ol>' +
-      '<li>Πάτα το κουμπί <b>Κοινοποίηση</b> <svg class="ic" style="display:inline;vertical-align:-4px;width:18px;height:18px;color:var(--royal)"><use href="#i-down" transform="rotate(180 12 12)"/></svg> στο κάτω μέρος του Safari.</li>' +
-      '<li>Κύλισε και διάλεξε <b>«Προσθήκη στην οθόνη Αφετηρίας»</b>.</li><li>Πάτα <b>Προσθήκη</b>. Έτοιμο!</li></ol><button class="btn">Εντάξει</button></div>';
-    bg.addEventListener('click', function (e) { if (e.target === bg || e.target.classList.contains('btn')) closeSheet(bg); });
+    bg.innerHTML = '<div class="sheet igsheet"><div class="grab"></div>' +
+      '<h3>' + (mode === 'inapp' ? 'Άνοιξε τη Synergia στο Safari' : 'Βάλε τη Synergia στην αρχική οθόνη') + '</h3>' +
+      '<p class="ig-lead">' + (forPush ? 'Στο iPhone οι ειδοποιήσεις λειτουργούν μόνο όταν η εφαρμογή είναι στην αρχική οθόνη. Κάν\' το μία φορά, άνοιξε τη Synergia από το εικονίδιο και πάτα ξανά «Ενεργοποίηση».' :
+        mode === 'inapp' ? 'Μέσα από αυτή την εφαρμογή το iPhone δεν επιτρέπει την προσθήκη στην αρχική οθόνη.' : 'Σε ένα λεπτό, χωρίς App Store. Μετά ανοίγει σαν κανονική εφαρμογή.') + '</p>' +
+      mock + '<p class="ig-where">' + where + '</p>' +
+      '<ol class="ig-steps">' + steps.map(function (st, i) {
+        return '<li><span class="ig-ico">' + st[0] + '<em class="ig-n">' + (i + 1) + '</em></span><span class="ig-tx">' + st[1] + '</span></li>';
+      }).join('') + '</ol>' +
+      (mode === 'inapp' ? '<button class="btn ghost" data-ig="copy">Αντιγραφή link</button>' : '') +
+      '<button class="btn" data-ig="ok">Κατάλαβα</button></div>';
+    bg.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ig]') : null;
+      if (e.target === bg || (b && b.getAttribute('data-ig') === 'ok')) { closeSheet(bg); return; }
+      if (b && b.getAttribute('data-ig') === 'copy') {
+        var url = location.href.split('#')[0];
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Το link αντιγράφηκε — άνοιξέ το στο Safari'); }, function () { prompt('Link:', url); });
+        else prompt('Link:', url);
+      }
+    });
     document.body.appendChild(bg);
   }
 
@@ -1742,6 +1899,7 @@
     var y = keepScroll ? window.scrollY : (S.scroll[prevKey] || 0);
     var hs = $('#hdr'); if (hs) hs.innerHTML = '';
     V[r.name](el, r.arg);
+    mpLayout();
     if (r.name === 'article') { y = keepScroll ? window.scrollY : 0; }
     if (r.name === 'home' && y > 0) { while (homeShown < homeList().length && document.body.scrollHeight < y + innerHeight * 2) renderHomeList(false); }
     window.scrollTo(0, y);
@@ -1831,6 +1989,15 @@
     }
     else if (act === 'theme') { var nt = isDark() ? 'light' : 'dark'; store('syn_theme', nt); setTheme(nt); }
     else if (act === 'push') pushEnable();
+    else if (act === 'mpopen') { if (!S.route || S.route.name !== 'podcast') location.hash = '#/podcast'; }
+    else if (act === 'mppp') mpToggle();
+    else if (act === 'mpx') mpStop();
+    else if (act === 'evdir') dirOpen(t.getAttribute('data-place') || '');
+    else if (act === 'evics') {
+      var k = t.getAttribute('data-k'), all = calEvents().concat(upcomingEvents());
+      var one = all.filter(function (x) { return String(x.id) === k; })[0];
+      if (one && one.date) downloadICS([one]);
+    }
     else if (act === 'pushx') { store('syn_push_x', Date.now()); var pc = $('#pushcard'); if (pc) pc.remove(); }
     else if (act === 'installx') { store('syn_install_x', 1); var c = $('#install'); if (c) c.remove(); }
   });
